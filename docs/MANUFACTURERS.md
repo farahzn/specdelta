@@ -60,3 +60,9 @@ STC columns use AM1.5, 1000 W/m² and 25 °C. Pmax test uncertainty ±3%. Effici
 | Family DC peak (kW) |No paired reading|320|
 
 The sheet lists battery capacity without the explicit gross qualifier used in the release. The comparison uses the listed Performance Battery Plus figures. Verify the measurement basis before relying on the delta. The release's rounded historical 93 kWh and incremental 140 kW are excluded. Its family-wide charging figure is separate from trim-specific output. Narrative parsing covers only these phrases.
+
+## Pass 05 acceptance · Detailed fan specification
+
+Also tested Chromium A4 PDF prints of the [official NF-A12x25 PWM specification page](https://www.noctua.at/en/products/nf-a12x25-pwm/specifications) with the extended tables collapsed and expanded. These are local prints of manufacturer HTML. No separately supplied detailed PDF was available for byte-for-byte testing.
+
+The expanded print returned the same nine selected readings as n25.pdf. The collapsed print returned eight. Typical input of 1.2 W is excluded from maximum input. Only the expanded electrical table supplies 1.68 W. The nominal 25 mm depth excludes pads (27 mm fitted). LNA speed of 1700 rpm is separate from the 2000 rpm maximum. The printed speed does not state the same tolerance as the short sheet, so the mixed-format pair retains both readings without deriving a matched speed change. Other exports may wrap labels differently or omit collapsed text.

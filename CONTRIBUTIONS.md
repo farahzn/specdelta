@@ -26,3 +26,5 @@ Use Git history for commit authorship. Product direction, implementation, review
 Farah Zainab defined the product direction, manufacturer benchmarks, implementation sequence, local processing and evidence requirements, visual constraints and acceptance criteria. She reserved merge and deployment for review.
 
 OpenAI Codex audited the prior import path, collected and checked manufacturer documents, implemented the layout readers, comparison integration, evidence preview and export changes, ran automated tests and prepared the review materials. This record does not attribute generated code or automated test execution to Farah.
+
+Farah Zainab requested release acceptance with both short and detailed Noctua specifications. Codex extended the PDF reader and regression tests to distinguish form factor, padded dimensions, maximum ratings and typical input across printed specification layouts.

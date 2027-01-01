@@ -40,3 +40,9 @@ it("does not promote unrelated dimensions, tolerances or packaging",()=>{
  expect(a[0].asset).toBe("")
  expect(a[0].fields.map(f=>f.parameter)).toEqual(["material"])
 })
+it("separates padded dimensions, typical power and reduced fan speed in specification prints",()=>{
+ const [fan]=read("Noctua NF-A12x25 PWM Specification","Size (Form factor) 120 x 120 x 25 mm (square)","Dimensions with anti-vibration pads 120 x 120 x 27 mm","Speed range 0 – 2015 rpm","Rotational speed with LNA (max.) 1700 rpm","Static pressure (max.) 2.34 mm H₂O","Input power (typical) 1.2 W","Rated voltage 12 V")
+ expect(fan.model).toBe("NF-A12x25 PWM")
+ expect(fan.fields.map(f=>f.value)).toEqual([120,120,25,2015,2.34,12])
+ expect(fan.ambiguities).toEqual([])
+})

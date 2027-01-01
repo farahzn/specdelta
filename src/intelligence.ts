@@ -110,8 +110,85 @@ function put(
       : { value: null, description: value }),
   });
 }
+// Web specification prints use one labelled reading per line. Only the
+// unqualified maximum shares the infosheet's no-adaptor operating point.
+function fanPrint(r: RecordSet, row: Line) {
+  const size = row.text.match(
+    /^(Size \(Form factor\)|Dimensions without anti-vibration pads) (\d+)\s*[x×]\s*(\d+)\s*[x×]\s*(\d+)\s*mm/i,
+  );
+  const cell = row.cells.find((c) => /^\d/.test(c.text)) ?? row.cells[0];
+  if (size) {
+    ["Width", "Height", "Frame depth"].forEach((name, i) =>
+      put(
+        r,
+        row,
+        cell,
+        name,
+        +size[i + 2],
+        "mm",
+        "Geometric",
+        "Housing",
+        "Nominal dimensions",
+        size[1],
+      ),
+    );
+  }
+  const maximum = "Maximum · without adaptor";
+  const rules: [RegExp, string, string, string][] = [
+    [/^(Speed range) \d+\s*[–−-]\s*(\d+)\s*rpm/i, "Max speed", "rpm", maximum],
+    [
+      /^(Rotational speed \(max\.?\)) (\d+)\s*rpm/i,
+      "Max speed",
+      "rpm",
+      maximum,
+    ],
+    [
+      /^(Airflow \(max\.?\)) (\d+(?:\.\d+)?)\s*m[³3]\/h/i,
+      "Max airflow",
+      "m³/h",
+      maximum,
+    ],
+    [
+      /^(Acoustical noise \(max\.?\)) (\d+(?:\.\d+)?)\s*dB\(A\)/i,
+      "Acoustic noise",
+      "dB(A)",
+      maximum,
+    ],
+    [
+      /^(Static pressure \(max\.?\)) (\d+(?:\.\d+)?)\s*mm\s*H[₂2]O/i,
+      "Static pressure",
+      "mmH2O",
+      maximum,
+    ],
+    [/^(Rated voltage) (\d+(?:\.\d+)?)\s*V\b/i, "Voltage", "V", "Supply"],
+    [
+      /^(Input power \(max\.?\)) (\d+(?:\.\d+)?)\s*W\b/i,
+      "Max input",
+      "W",
+      "Maximum input",
+    ],
+  ];
+  for (const [pattern, name, unit, condition] of rules) {
+    const m = row.text.match(pattern);
+    if (m)
+      put(
+        r,
+        row,
+        cell,
+        name,
+        +m[2],
+        unit,
+        condition === maximum ? "Performance" : "Electrical",
+        condition === maximum ? "Rotor" : "Motor",
+        condition,
+        m[1],
+      );
+  }
+}
 function fan(r: RecordSet, rows: Line[]) {
   for (const row of rows) {
+    fanPrint(r, row);
+    if (/^Dimensions (with|without) /i.test(row.text)) continue;
     const header = rows.find(
       (h) => h.page === row.page && /w\/o adaptor/i.test(h.text),
     );
@@ -594,7 +671,7 @@ export function analyze(pages: Cell[][], file: string, url: string) {
     !ecn &&
     fans.length === 1 &&
     /noctua/i.test(text) &&
-    /specifications/i.test(text) &&
+    /specifications?\b/i.test(text) &&
     !/^Manufacturer:\s*(?!.*noctua).+$/im.test(text)
   )
     fan(add("noctua", "Noctua", "Fan", "NF-A12", fans[0]), rows);
@@ -647,13 +724,11 @@ export function analyze(pages: Cell[][], file: string, url: string) {
     generic(r, rows);
   }
   if (ecn && !records.some((r) => r.fields.length))
-    return records
-      .slice(0, 1)
-      .map((r) => ({
-        ...r,
-        phase: "",
-        ambiguities: ["No explicit value pair recognized."],
-      }));
+    return records.slice(0, 1).map((r) => ({
+      ...r,
+      phase: "",
+      ambiguities: ["No explicit value pair recognized."],
+    }));
   return records.filter((r) => r.fields.length || model || ecn);
 }
 
