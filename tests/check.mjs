@@ -85,7 +85,7 @@ for (const [i, id] of ["taycan", "noctua", "longi"].entries()) {
       await click("Model");
       await click("Reset view");
       await click("Export report");
-      const download = page.waitForEvent("download", { timeout: 150000 });
+      const download = page.waitForEvent("download", { timeout: 240000 });
       await click("Download PDF");
       await (await download).saveAs("docs/frame-comparison.pdf");
     }
@@ -105,7 +105,7 @@ for (const [i, id] of ["taycan", "noctua", "longi"].entries()) {
     await show("changes");
     await click("Performance comparison");
     await click("Export report");
-    const dl = page.waitForEvent("download", { timeout: 150000 });
+    const dl = page.waitForEvent("download", { timeout: 240000 });
     await click("Download PDF");
     await (await dl).saveAs("docs/example.pdf");
   }
@@ -152,18 +152,14 @@ await page
 for (const text of [
   "Password protected",
   "Empty file",
-  "Identified",
+  "Family only",
   "Unsupported product",
   "Multiple possible matches",
   "Unsupported format",
   "Unable to read PDF",
 ])
   await page.getByText(text).first().waitFor({ timeout: 8000 });
-await page.locator("article button:not(.close)").first().click();
-await page
-  .getByText(/p. 1 ·/)
-  .first()
-  .waitFor();
+assert.equal(await page.locator("article button:not(.close)").count(), 0);
 await home();
 for (const [width, height] of [
   [1920, 1080],

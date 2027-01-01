@@ -929,3 +929,81 @@ button:disabled {
     font-size: 10px;
   }
 }
+.sourceInfo,
+.citations,
+.sourceLine {
+  font-size: 12px;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.sourceInfo div,
+.sourceLine {
+  display: grid;
+  gap: 3px;
+  padding: 8px 0;
+}
+.sourceInfo div + div {
+  border-top: 1px solid var(--border);
+}
+.sourceInfo a,
+.sourceLine a,
+.citations summary {
+  color: #2454bb;
+}
+.citations summary {
+  margin: 4px 0 8px;
+  cursor: pointer;
+}
+.picker {
+  display: flex;
+  gap: 6px;
+  min-width: 0;
+}
+.picker select {
+  background: #f6f8fc;
+  max-width: 16vw;
+  min-width: 0;
+  text-overflow: ellipsis;
+  border: 1px solid var(--border);
+  padding: 6px;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.extracted article {
+  display: block;
+  text-align: left;
+}
+.extracted .sourceLine {
+  color: #526077;
+}
+@media (max-width: 760px) {
+  .picker {
+    flex-direction: column;
+    gap: 2px;
+  }
+  .picker select {
+    max-width: 34vw;
+    padding: 3px;
+    font-size: 10px;
+  }
+  .picker + .grow {
+    display: none;
+  }
+  header:has(.picker) .brand {
+    font-size: 0;
+  }
+}
+.uploadReading .values span {
+  width: 125px;
+  max-width: 36%;
+  overflow-wrap: anywhere;
+}
+.uploadReading .basis {
+  overflow-wrap: anywhere;
+}
+.extracted .sourceLine a {
+  color: #2655ba;
+}
+.spec:has(+ .citations) {
+  padding-bottom: 6px;
+}

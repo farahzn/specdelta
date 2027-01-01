@@ -4,7 +4,16 @@ React state in main.tsx owns a single workspace. CSS handles panel collapse. Vit
 
 domain.ts uses Zod to parse bundled research JSON. Product ID, dataset label and field ID identify a reading. Component names are stable keys within each product and also identify the Three.js groups. Normalization happens at comparison time. Missing records differ from null readings. The optional conflict flag and condition checks depend on supplied metadata. Provisional examples show raw arithmetic where comparability has not been established.
 
-documents.ts reads page text using PDF.js, records limited excerpts and passes text to deterministic matching. No data leaves the browser during parsing or export. External references open only on request. jsPDF embeds a higher-resolution render with selectable text and links.
+## Upload path and design decisions
+
+The previous importer reduced PDF pages to searchable text. Confirming a family match opened the bundled Product with its prepared readings. The audit identified the Product interface, comparison classifier, scene component keys and jsPDF renderer as reusable. The new boundary is the creation of a Product from evidence before opening the workspace.
+
+1. documents.ts uses PDF.js on local bytes. It retains page and positioned text items. intelligence.ts groups baselines within 3.2 PDF points and orders cells horizontally. A filename labels evidence only.
+2. Deterministic rules classify content and locate identifiers, headers and technical labels. Table readers bind model rows to flow columns or power bins to STC subcolumns. Narrative rules match selected Porsche phrases. The parser can infer manufacturer from distinctive model context. A family hint alone leaves the file unresolved.
+3. Each record owns its fields. Source snippets preserve original text, units and page context. Unit conversion is limited to known dimensions, power and energy. Conditions distinguish operating points. Conflicting readings require review. Missing counterparts provide no evidence for addition or removal. Explicit change notices support previous and updated columns or arrow syntax and explicit additions or removals.
+4. main.tsx opens a single record or a compatible selection and lets users resolve mixed inputs. LONGi defaults to 635M and 660M when available. uploaded() reuses component and scene metadata while building datasets from the chosen records. The shared domain classifier feeds the inspector, navigation and report. Without a supported scene, the workspace shows structured evidence.
+5. The viewer maps fan depth (10–30 mm), pump length (400–850 mm) and seal seat diameter (20–40 mm) within display bounds. These limits protect the scene. Unmapped or absent dimensions retain illustrative geometry and supply no inspector values. No CAD reconstruction is attempted.
+6. Page previews render on demand. Upload state stays in browser memory and object URLs are released on exit. jsPDF exports locally. No document service, model download or persistent upload library is required. External source links open on request.
 
 viewer.ts loads on demand. A single orthographic camera and OrbitControls share procedural assemblies built in models.ts. Selection, edge overlays and opacity are rendered on change. Disposal releases geometry, materials and the WebGL context. Direct Three.js and CSS keep the rendering lifecycle and styling explicit without Fiber, Drei or Tailwind. Run node tests/previews.mjs with the dev server on port 5173 to regenerate local WebP thumbnails.
 

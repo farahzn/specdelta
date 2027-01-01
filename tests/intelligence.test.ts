@@ -1,0 +1,42 @@
+import {it,expect} from "vitest"
+import {analyze,uploaded,compatible,layout,type Cell} from "../src/intelligence"
+const lines=(...rows:string[])=>rows.map((text,i)=>({text,x:20,y:600-i*25,w:text.length*5}))
+const read=(...rows:string[])=>analyze([lines(...rows)],"arbitrary.pdf","blob:one")
+it("keeps coordinates, rows and page boundaries",()=>{
+ const a=lines("Flow","test")
+ const r=layout([[{...a[0],x:220,text:"10"},...a],lines("A")])
+ expect(r.map(l=>l.text)).toEqual(["Flow 10","test","A"])
+ expect(r[2].page).toBe(2)
+})
+it("does not map model mentions or names of files to unrelated meshes",()=>{
+ expect(analyze([lines("Annual meeting")],"Noctua NF-A12x15 PWM.pdf","blob:x")).toEqual([])
+ expect(read("Pedrollo F 40/160A")).toEqual([])
+ expect(read("Manufacturer: Another","Model: Z100","Rated voltage: 18 V")[0].asset).toBe("")
+})
+it("normalizes measured values and keeps operating conditions distinct",()=>{
+ const a=read("Manufacturer: Test","Category: Motor","Model: A","Measured length: 10 cm","Power: 1 kW at 60 Hz")[0]
+ const b=read("Manufacturer: Test","Category: Motor","Model: B","Measured length: 115 mm","Power: 1500 W at 50 Hz")[0]
+ expect(a.fields[0].normalized).toEqual({unit:"mm",value:100})
+ expect(uploaded(a,b).rows.map(f=>f.change)).toEqual(["+15 mm (+15%)","Not comparable"])
+ expect(compatible(a,{...b,maker:"Other"})).toBe(false)
+})
+it("refuses duplicate conflicts, distinguishes missing fields from removals",()=>{
+ const [a,b]=read("Engineering change notice","Width: 3 mm to 5 mm","Width: 4 mm to 6 mm","Removed component: old bracket")
+ expect(uploaded(a,b).rows.find(f=>f.id==="width")?.documented).toBe(false)
+ expect(a.ambiguities).toHaveLength(1)
+ expect(uploaded(a,b).rows.find(f=>f.kind==="Removed")?.parameter).toBe("old bracket")
+ const [single]=read("Power: 2 kW")
+ expect(uploaded(single).rows[0].documented).toBe(false)
+ expect(uploaded(single).layouts).toEqual(["Model"])
+})
+it("reads explicit notice headers in either column order",()=>{
+ const cells:Cell[]=lines("Engineering change notice")
+ for(const [i,row] of [["Parameter","Updated","Previous"],["Power","2 kW","1 kW"]].entries())row.forEach((text,j)=>cells.push({x:20+j*95,y:510-i*25,text,w:42}))
+ const [a,b]=analyze([cells],"test","blob:table")
+ expect(uploaded(a,b).rows[0].change).toBe("+1 kW (+100%)")
+})
+it("does not promote unrelated dimensions, tolerances or packaging",()=>{
+ const a=read("Noctua NF-A12x15 PWM","Specifications","Packaging dimensions: 10x20x30 mm","Material: steel")
+ expect(a[0].asset).toBe("")
+ expect(a[0].fields.map(f=>f.parameter)).toEqual(["material"])
+})

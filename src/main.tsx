@@ -38,6 +38,7 @@ import {
   type Project,
 } from "./domain";
 import { read, report, type DocumentResult } from "./documents";
+import { compatible, uploaded, type RecordSet } from "./intelligence";
 import type { Viewer } from "./viewer";
 const path = import.meta.env.BASE_URL;
 const initial = (p: Product): Project => ({
@@ -79,7 +80,36 @@ function App() {
   const [help, about] = useState(false),
     [exporting, configure] = useState(false);
   const [files, list] = useState<DocumentResult[]>([]),
-    [doc, source] = useState<DocumentResult>();
+    [selection, select] = useState<{
+      records: RecordSet[];
+      product: Product;
+    }>();
+  const records = files.flatMap((f) => f.records ?? []);
+  const doc = selection?.records;
+  function analyzeSelection(a: RecordSet, b?: RecordSet) {
+    const product = uploaded(a, b);
+    select({ records: b ? [a, b] : [a], product });
+    set({ ...initial(product), revision: b ? 2 : 0 });
+    window.scrollTo(0, 0);
+  }
+  useEffect(() => {
+    if (
+      project ||
+      !files.length ||
+      files.some((f) => !f.done || !f.records?.length)
+    )
+      return;
+    const a = records.find((r) => r.model === "LR7-72HYD-635M") ?? records[0];
+    const b =
+      records.find((r) => r.model === "LR7-72HYD-660M" && compatible(a, r)) ??
+      records.find((r) => compatible(a, r));
+    if (
+      records.length === 1 ||
+      (b && records.every((r) => r === a || compatible(a, r)))
+    )
+      analyzeSelection(a, b);
+  }, [files]);
+
   const [drag, over] = useState(false);
   const input = useRef<HTMLInputElement>(null),
     viewer = useRef<Viewer | null>(null);
@@ -92,32 +122,73 @@ function App() {
     }
   }
   useEffect(() => {
-    if (project) store([project, ...saved.filter((s) => s.id !== project.id)]);
+    if (project && !selection)
+      store([project, ...saved.filter((s) => s.id !== project.id)]);
   }, [project]);
   function add(items: FileList | null) {
     for (const f of Array.from(items ?? [])) {
       const key = crypto.randomUUID();
+      const url = URL.createObjectURL(f);
       list((old) => [
         ...old,
-        { key, name: f.name, size: f.size, message: "Opening file…" },
+        { key, url, name: f.name, size: f.size, message: "Opening file…" },
       ]);
-      read(f, (change) =>
-        list((old) =>
-          old.map((r) => (r.key === key ? { ...r, ...change } : r)),
-        ),
-      );
+      const update = (patch: Partial<DocumentResult>) =>
+        list((old) => old.map((r) => (r.key === key ? { ...r, ...patch } : r)));
+      read(f, url, update).finally(() => update({ done: true }));
     }
   }
-  function open(v?: Project, d?: DocumentResult) {
-    source(d);
+  function open(v?: Project) {
+    for (const f of files) URL.revokeObjectURL(f.url);
+    select(undefined);
     list([]);
     set(v);
     window.scrollTo(0, 0);
   }
-  const p = products.find((x) => x.id === project?.id);
+  const p = selection?.product ?? products.find((x) => x.id === project?.id);
   const context = doc
-    ? "Upload · " + doc.name + " · prepared reference · revision unknown"
+    ? "Upload · " +
+      doc
+        .map((r) => r.file)
+        .filter((v, i, a) => a.indexOf(v) === i)
+        .join(" / ")
     : "Example · " + p?.relationship;
+  const picker = doc && records.length > 1 && (
+    <div className="picker">
+      <select
+        aria-label="Source model"
+        value={records.indexOf(doc[0])}
+        onChange={(e) => {
+          const a = records[+e.target.value];
+          analyzeSelection(
+            a,
+            records.find((b) => compatible(a, b) && b === doc[1]),
+          );
+        }}
+      >
+        {records.map((r, i) => (
+          <option key={i} value={i}>
+            {r.phase || r.model} · {r.file}
+          </option>
+        ))}
+      </select>
+      <select
+        aria-label="Compare with"
+        value={doc[1] ? records.indexOf(doc[1]) : -1}
+        onChange={(e) => analyzeSelection(doc[0], records[+e.target.value])}
+      >
+        <option value={-1}>Single document</option>
+        {records.map(
+          (r, i) =>
+            compatible(doc[0], r) && (
+              <option key={i} value={i}>
+                {r.phase || r.model} · {r.file}
+              </option>
+            ),
+        )}
+      </select>
+    </div>
+  );
   return (
     <>
       <header>
@@ -128,7 +199,7 @@ function App() {
         {p && (
           <>
             <b className="project">{p.name}</b>
-            <small className="context">{context}</small>
+            {picker || <small className="context">{context}</small>}
           </>
         )}
         <div className="grow" />
@@ -160,7 +231,37 @@ function App() {
       </header>
       {error && <div role="alert">{error}</div>}
       {project && p ? (
-        <Workspace {...{ project, p, set, viewer, doc }} />
+        p.id === "document" ? (
+          <main className="extracted">
+            <h1>{p.name}</h1>
+            <p>No exact 3D asset available · {p.relationship}</p>
+            <Evidence records={doc!} />
+            {p.rows.map((r) => (
+              <article key={r.id}>
+                <b>
+                  {r.parameter} ·{" "}
+                  {r.kind === "Unverified"
+                    ? (r.before ?? r.after)?.kind
+                    : r.kind}
+                </b>
+                {[r.before, r.after].map(
+                  (f, i) =>
+                    f && (
+                      <p key={i}>
+                        {p.labels[i]} · {format(f)} <Citation field={f} />
+                      </p>
+                    ),
+                )}
+                {doc?.length === 2 && <strong>{r.change}</strong>}
+              </article>
+            ))}
+          </main>
+        ) : (
+          <Workspace
+            key={doc?.map((r) => records.indexOf(r)).join("-") ?? p.id}
+            {...{ project, p, set, viewer, doc }}
+          />
+        )
       ) : (
         <main>
           <h1>
@@ -181,8 +282,8 @@ function App() {
             }}
           >
             <Upload />
-            <strong>Drop specification PDFs here</strong>
-            <small>One or more files · Processed on this device</small>
+            <strong>Drop product specification documents.</strong>
+            <small>One or more PDFs · Processed on this device</small>
             <input
               hidden
               ref={input}
@@ -204,7 +305,10 @@ function App() {
                 <button
                   className="close"
                   aria-label="Remove file"
-                  onClick={() => list(files.filter((v) => v !== f))}
+                  onClick={() => {
+                    URL.revokeObjectURL(f.url);
+                    list(files.filter((v) => v !== f));
+                  }}
                 >
                   <X />
                 </button>
@@ -213,13 +317,19 @@ function App() {
                 </b>
                 <p>{f.message}</p>
                 {f.result?.proof && (
-                  <small>
-                    Extracted text · {f.result.proof} · Revision unknown
-                  </small>
+                  <small>Extracted text · {f.result.proof}</small>
                 )}
-                {f.result?.matches.map((m) => (
-                  <button key={m.id} onClick={() => open(initial(m), f)}>
-                    Confirm {m.name} reference <ArrowUpRight />
+                {f.records?.map((r, i) => (
+                  <button
+                    key={i}
+                    onClick={() =>
+                      analyzeSelection(
+                        r,
+                        records.find((b) => compatible(r, b)),
+                      )
+                    }
+                  >
+                    Open {r.phase || r.model} <ArrowUpRight />
                   </button>
                 ))}
               </article>
@@ -270,19 +380,19 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.4.0-alpha</h2>
+          <h2>specdelta. / 0.5.0-alpha</h2>
           <p>
             Explore technical changes visually. Drag to orbit, right-drag to pan
             and scroll to zoom. Select a part in the model or structure.
           </p>
           <p>
-            PDF text matching runs locally. No OCR. Each file opens separately.
-            Check the evidence on each field. Model dimensions are indicative
-            and geometry is illustrative. Independently verify all engineering
-            decisions.
+            PDF text matching runs locally. No OCR. Readings come from the
+            uploaded pages. Check the evidence on each field. Model dimensions
+            are indicative and geometry is illustrative. Independently verify
+            all engineering decisions.
           </p>
           <p>
-            One display preset per product is saved locally. Delete it under
+            One display preset per example is saved locally. Delete it under
             Recent projects. Documents are never saved by this app.
           </p>
           <p>Created, designed and developed by Farah Zainab.</p>
@@ -307,7 +417,7 @@ function App() {
                 views = data.getAll("views").map(String),
                 part = data.has("part") ? project.part : "";
               try {
-                if (!viewer.current) throw Error();
+                if (!viewer.current && p.id !== "document") throw Error();
                 if (
                   data.has("compare") &&
                   p.rows.some(
@@ -322,13 +432,15 @@ function App() {
                   p,
                   part,
                   context,
-                  (views.length ? views : ["Current"]).map((mode) => ({
-                    mode,
-                    image: viewer.current!.capture(mode, !part),
-                  })),
+                  !viewer.current
+                    ? []
+                    : (views.length ? views : ["Current"]).map((mode) => ({
+                        mode,
+                        image: viewer.current!.capture(mode, !part),
+                      })),
                   data.has("compare"),
                   data.has("sources"),
-                  viewer.current.activeField(),
+                  viewer.current?.activeField(),
                 );
                 configure(false);
               } catch {
@@ -342,25 +454,30 @@ function App() {
                 to {project.part}
               </label>
             )}
-            {["Solid", "Wireframe", "X-ray", "Current"].map((mode) => (
-              <label key={mode}>
-                <input
-                  name="views"
-                  type="checkbox"
-                  value={mode}
-                  defaultChecked={mode !== "Current"}
-                />{" "}
-                {mode === "Current" ? "Current layout and mode" : mode}
+            {p.id !== "document" &&
+              ["Solid", "Wireframe", "X-ray", "Current"].map((mode) => (
+                <label key={mode}>
+                  <input
+                    name="views"
+                    type="checkbox"
+                    value={mode}
+                    defaultChecked={mode !== "Current"}
+                  />{" "}
+                  {mode === "Current" ? "Current layout and mode" : mode}
+                </label>
+              ))}
+            {p.labels.length === 2 && (
+              <label>
+                <input name="compare" type="checkbox" defaultChecked /> Include
+                comparison (otherwise second dataset)
               </label>
-            ))}
-            <label>
-              <input name="compare" type="checkbox" defaultChecked /> Include
-              comparison (otherwise second dataset)
-            </label>
-            <label>
-              <input name="sources" type="checkbox" defaultChecked /> Include
-              evidence register
-            </label>
+            )}
+            {!doc && (
+              <label>
+                <input name="sources" type="checkbox" defaultChecked /> Include
+                evidence register
+              </label>
+            )}
             <button className="primary">Download PDF</button>
           </form>
         </Modal>
@@ -379,7 +496,7 @@ function Workspace({
   p: Product;
   set: (v: Project) => void;
   viewer: { current: Viewer | null };
-  doc?: DocumentResult;
+  doc?: RecordSet[];
 }) {
   const { mode, revision, part } = project;
   const [hidden, hide] = useState<string[]>([]),
@@ -417,7 +534,7 @@ function Workspace({
   const depth = changes.find(
     (r) => r.geometryStatus === "Documented dimension",
   );
-  const performance = changes.find((r) => r.kind === "Performance");
+  const performance = changes.find((r) => r.methods.includes("Performance"));
   const metric = p.rows.some(
     (row) =>
       row.id === selectedField && !row.documented && row.component === part,
@@ -523,7 +640,7 @@ function Workspace({
     import("./viewer")
       .then(async ({ create }) => {
         if (!active) return;
-        const v = await create(host.current!, p.id, (n) => pick.current(n));
+        const v = await create(host.current!, p.id, (n) => pick.current(n), p);
         if (!active) {
           v.destroy();
           return;
@@ -705,7 +822,10 @@ function Workspace({
           </div>
         )}
         {inspecting && metric && (
-          <section className="reading" aria-live="polite">
+          <section
+            className={"reading" + (doc ? " uploadReading" : "")}
+            aria-live="polite"
+          >
             <div className="headline">
               <b>{metric.parameter}</b>
               <strong style={{ color: vocabulary[metric.kind].color }}>
@@ -722,7 +842,7 @@ function Workspace({
                       <i style={{ width: metric.scale[i] * 100 + "%" }} />
                     </div>
                   )}
-                  <code>{format(f)}</code>
+                  <code>{f ? format(f) : "—"}</code>
                 </div>
               ))}
             </div>
@@ -879,19 +999,21 @@ function Workspace({
             <small>{p.relationship}</small>
           )}
           <div className="segment">
-            {[...p.labels, "Compare"].map((m, i) => (
-              <button
-                key={m}
-                className={revision === i ? "active" : ""}
-                onClick={() => {
-                  set({ ...project, revision: i });
-                  if (i !== 2) layoutTo("Model");
-                  else if (metric && revision !== 2) focusCompare(metric);
-                }}
-              >
-                {m}
-              </button>
-            ))}
+            {(p.labels.length === 1 ? p.labels : [...p.labels, "Compare"]).map(
+              (m, i) => (
+                <button
+                  key={m}
+                  className={revision === i ? "active" : ""}
+                  onClick={() => {
+                    set({ ...project, revision: i });
+                    if (i !== 2) layoutTo("Model");
+                    else if (metric && revision !== 2) focusCompare(metric);
+                  }}
+                >
+                  {m}
+                </button>
+              ),
+            )}
           </div>
         </footer>
       </section>
@@ -899,24 +1021,20 @@ function Workspace({
         <aside className="inspector">
           <h3>{p.relationship}</h3>
           <h2>{part || p.name}</h2>
-          <p>{part ? p.parts[part].purpose : p.subtitle}</p>
+          <p>
+            {part
+              ? doc
+                ? "Illustrative component · uploaded evidence below"
+                : p.parts[part].purpose
+              : p.subtitle}
+          </p>
           {part && (
             <button className="outline" onClick={() => isolate(!solo)}>
               <Focus />
               {solo ? "Show assembly" : "Isolate component"}
             </button>
           )}
-          {doc && (
-            <details open>
-              <summary>Uploaded document</summary>
-              {doc.name}
-              <p>{doc.result?.proof} · Revision unknown</p>
-              <small>Extracted snippets · unvalidated</small>
-              {doc.snippets?.map((t, i) => (
-                <p key={i}>{t}</p>
-              ))}
-            </details>
-          )}
+          {doc && <Evidence records={doc} />}
           {revision === 2 && (
             <>
               <h3>
@@ -937,59 +1055,85 @@ function Workspace({
                 ))}
               </div>
               <small>
-                {depth
-                  ? depth.geometry === "Drawing"
-                    ? "Equal scale · inlet datum. Only listed dimensions are verified. Internal shapes are illustrative."
-                    : "Frame depth is scaled. Other differences are performance ratings."
-                  : performance
-                    ? "No geometric differences are documented in the available specifications. Explore the performance comparison instead."
-                    : "Legacy reference · depth unverified"}
+                {doc
+                  ? "Uploaded readings · illustrative assembly. Only mapped dimensions drive geometry."
+                  : depth
+                    ? depth.geometry === "Drawing"
+                      ? "Equal scale · inlet datum. Only listed dimensions are verified. Internal shapes are illustrative."
+                      : "Frame depth is scaled. Other differences are performance ratings."
+                    : performance
+                      ? "No geometric differences are documented in the available specifications. Explore the performance comparison instead."
+                      : "Legacy reference · depth unverified"}
               </small>
             </>
           )}
           <h3>Specifications</h3>
-          {rows.map((r) => (
-            <button
-              className={
-                "spec" + (part && metric?.id === r.id ? " selected" : "")
-              }
-              key={r.id}
-              onClick={() => {
-                if (revision === 2) focus(r);
-                else choose(r.component);
-              }}
-            >
-              <b>{r.parameter}</b>
-              <small>
-                {r.kind} · {r.conditions ?? r.component}
-                {r.geometry === "Drawing" &&
-                  " · " + r.source?.page.split(" · ")[0]}
-              </small>
-              <div>
-                {[r.before, r.after].map((f, i) =>
-                  revision === 2 || revision === i ? (
-                    <div key={i}>
-                      <small>{p.labels[i]}</small>
-                      <code>{format(f)}</code>
-                      {f && (
-                        <small>
-                          {f.status === "Verified reference"
-                            ? "Verified"
-                            : f.status}
-                        </small>
-                      )}
-                    </div>
-                  ) : null,
+          {rows
+            .filter(
+              (r) =>
+                !doc || revision === 2 || (revision === 0 ? r.before : r.after),
+            )
+            .map((r) => (
+              <div key={r.id}>
+                <button
+                  className={
+                    "spec" + (part && metric?.id === r.id ? " selected" : "")
+                  }
+                  key={r.id}
+                  onClick={() => {
+                    if (revision === 2) focus(r);
+                    else choose(r.component);
+                  }}
+                >
+                  <b>{r.parameter}</b>
+                  <small>
+                    {doc && r.kind === "Unverified" && !r.conflict
+                      ? (r.before ?? r.after)?.kind
+                      : r.kind}{" "}
+                    · {r.conditions ?? r.component}
+                    {r.geometry === "Drawing" &&
+                      " · " + r.source?.page.split(" · ")[0]}
+                  </small>
+                  <div>
+                    {[r.before, r.after].map((f, i) =>
+                      revision === 2 || revision === i ? (
+                        <div key={i}>
+                          <small>{p.labels[i]}</small>
+                          <code>{f ? format(f) : "—"}</code>
+                          {f && (
+                            <small>
+                              {f.status === "Verified reference"
+                                ? "Verified"
+                                : f.conflict
+                                  ? "Conflict"
+                                  : (f.source?.page ?? f.status)}
+                            </small>
+                          )}
+                        </div>
+                      ) : null,
+                    )}
+                  </div>
+                  {revision === 2 && (
+                    <small className={r.documented ? "delta" : ""}>
+                      {r.documented ? p.term + " · " : ""}
+                      {r.change}
+                    </small>
+                  )}
+                </button>
+                {doc && (
+                  <details className="citations">
+                    <summary>Source text</summary>
+                    {[r.before, r.after].map(
+                      (f, i) =>
+                        f &&
+                        (revision === 2 || revision === i) && (
+                          <Citation field={f} key={i} />
+                        ),
+                    )}
+                  </details>
                 )}
               </div>
-              {revision === 2 && (
-                <small className={r.documented ? "delta" : ""}>
-                  {r.documented ? p.term + " · " : ""}
-                  {r.change}
-                </small>
-              )}
-            </button>
-          ))}
+            ))}
           {!rows.length && (
             <p>
               Illustrative assembly · see the evidence register for documented
@@ -999,8 +1143,8 @@ function Workspace({
           <h3>Evidence</h3>
           <p>{p.conditions}</p>
           <small>
-            Prepared reference data · Geometry illustrative. A match does not
-            establish a document revision.
+            {doc ? "Extracted readings" : "Prepared reference data"} · Geometry
+            illustrative. A match does not establish a document revision.
           </small>
           {p.references.map((ref) => (
             <a key={ref.url} href={ref.url} target="_blank" rel="noreferrer">
@@ -1008,12 +1152,104 @@ function Workspace({
               <ArrowUpRight />
             </a>
           ))}
-          <a href={p.url} target="_blank" rel="noreferrer">
-            Research register <ArrowUpRight />
-          </a>
+          {!doc && (
+            <a href={p.url} target="_blank" rel="noreferrer">
+              Research register <ArrowUpRight />
+            </a>
+          )}
         </aside>
       )}
     </div>
+  );
+}
+function PagePreview({ url, page }: { url: string; page: string }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  const [state, change] = useState("closed");
+  async function renderPage() {
+    change("rendering");
+    const lib = await import("pdfjs-dist");
+    const task = lib.getDocument({ url: url.split("#")[0], useWasm: false });
+    try {
+      const pdf = await task.promise;
+      const source = await pdf.getPage(Number(page.replace("p. ", "")));
+      const viewport = source.getViewport({
+        scale: Math.min(1, 660 / source.getViewport({ scale: 1 }).width),
+      });
+      const canvas = ref.current;
+      if (!canvas) return;
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await source.render({ canvas, viewport }).promise;
+      change("ready");
+    } catch {
+      change("error");
+    } finally {
+      await task.destroy();
+    }
+  }
+  return (
+    <span>
+      <button
+        className="outline"
+        disabled={state === "rendering"}
+        onClick={() => (state === "closed" ? renderPage() : change("closed"))}
+      >
+        {state === "closed"
+          ? "Preview page"
+          : state === "rendering"
+            ? "Rendering page…"
+            : state === "error"
+              ? "Preview unavailable · close"
+              : "Close preview"}
+      </button>
+      {state !== "closed" && (
+        <canvas
+          hidden={state !== "ready"}
+          ref={ref}
+          aria-label={"Source " + page}
+          style={{ width: "100%" }}
+        />
+      )}
+    </span>
+  );
+}
+function Citation({ field }: { field: Product["rows"][number]["before"] }) {
+  const s = field?.source;
+  return (
+    s && (
+      <span className="sourceLine">
+        <a href={s.url} target="_blank" rel="noreferrer">
+          {s.title} · {s.page} ↗
+        </a>
+        {s.text}
+        {field?.conditions && <small>{field.conditions}</small>}
+        <PagePreview url={s.url} page={s.page} />
+      </span>
+    )
+  );
+}
+function Evidence({ records }: { records: RecordSet[] }) {
+  return (
+    <details className="sourceInfo" open>
+      <summary>Uploaded documents</summary>
+      {records.map((r, i) => (
+        <div key={i}>
+          <a href={r.url} target="_blank" rel="noreferrer">
+            {r.file} ↗
+          </a>
+          <b>{r.phase ? r.model + " · " + r.phase : r.model}</b>
+          <small>
+            {[r.maker, r.category, r.type, r.version]
+              .filter(Boolean)
+              .join(" · ")}
+          </small>
+          {!r.fields.length && <small>No supported readings found.</small>}
+          {r.ambiguities.map((a, j) => (
+            <p key={j}>{a}</p>
+          ))}
+        </div>
+      ))}
+    </details>
   );
 }
 createRoot(document.getElementById("root")!).render(<App />);

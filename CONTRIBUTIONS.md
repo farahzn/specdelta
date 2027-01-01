@@ -20,3 +20,9 @@ Farah Zainab defined the product strategy and research priorities, the model-fir
 | 04 | Selected industrial machinery as the final category. Defined pump qualification, internal component requirements, architecture reuse, attribution and review gates. | Compared datasheets, authored the procedural pump and data files, integrated the fourth example, extended tests and prepared the review materials. |
 
 Use Git history for commit authorship. Product direction, implementation, review and release are distinct contributions. No manufacturer endorsement or transfer of third-party rights is implied. See [license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).
+
+## Pass 05 · Document intelligence
+
+Farah Zainab defined the product direction, manufacturer benchmarks, implementation sequence, local processing and evidence requirements, visual constraints and acceptance criteria. She reserved merge and deployment for review.
+
+OpenAI Codex audited the prior import path, collected and checked manufacturer documents, implemented the layout readers, comparison integration, evidence preview and export changes, ran automated tests and prepared the review materials. This record does not attribute generated code or automated test execution to Farah.

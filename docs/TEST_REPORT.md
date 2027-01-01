@@ -1,4 +1,14 @@
-# Pass 04 verification
+# Pass 05 verification
+
+Local Node 24, production preview under /specdelta/, Linux Chromium with SwiftShader. The browser suites passed for the existing examples (node tests/check.mjs and node tests/pump.mjs), including navigation, visualization, report creation, error handling and mobile layouts. Family-only input stays unresolved. The historical notes below describe the previous importer.
+
+- npm run lint, npm test (36 checks) and npm run build passed.
+- With SPECDELTA_FIXTURES set to the private folder named as in the [manifest](MANUFACTURERS.md), run node tests/manufacturer.mjs. Six genuine PDFs produced 14 records and matched all 100 selected expectations. This measures selected fields only.
+- With the same environment and preview running on port 4173, run node tests/uploads.mjs. Renamed files, single and paired fans, page preview, pump head at 36 m³/h, solar bin switching, Porsche capacity, structured fallback and synthetic change notice passed. No external requests were observed during this workflow.
+- Synthetic speed edits from 1721 to 1789 rpm against 2011 rpm changed the inspector and exported delta from +290 to +222 rpm. Missing airflow stayed absent. Checked exported text and reviewed the four-page [report](upload.pdf).
+- See [limitations](IMPLEMENTATION_STATUS.md). Synthetic checks cannot establish general change notice accuracy. No OCR, mobile hardware or unrestricted catalogue coverage was tested.
+
+## Historical · Pass 04 verification
 
 Local production preview under /specdelta/ with Linux Chromium using SwiftShader. Node 24 and Vite. No physical laptop or mobile GPU benchmark.
 

@@ -1,5 +1,7 @@
 # Curated comparisons
 
+For user uploads see [PDF validation](MANUFACTURERS.md). The following qualifications apply to prepared examples only.
+
 These are prepared readings from inspected manufacturer HTML. The source registers link to the original pages. Conditions are recorded on each field. No uploaded text authorizes assigning the reference revision to a document.
 
 ## Automotive · [Porsche Taycan](../research/taycan/sources.md)

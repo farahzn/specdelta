@@ -9,7 +9,12 @@ const black = 0x172333,
   white = 0xcbd6e5,
   blue = 0x2858ba,
   copper = 0xde7739;
-export function build(id: string, body?: T.Group, variant = 1) {
+export function build(
+  id: string,
+  body?: T.Group,
+  variant = 1,
+  dimensions?: Record<string, number>,
+) {
   const root = new T.Group();
   let group: T.Group;
   function part(name: string, ...offset: Point) {
@@ -75,7 +80,7 @@ export function build(id: string, body?: T.Group, variant = 1) {
       c,
     );
   }
-  if (id === "pump") pump(root, variant);
+  if (id === "pump") pump(root, variant, dimensions);
   else if (id === "taycan") {
     part("Chassis", 0, -0.25, 0);
     for (const s of [-1, 1]) {

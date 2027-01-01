@@ -1,10 +1,12 @@
 # specdelta.
 
-**See what changed.** 0.4.0-alpha · Visual engineering change intelligence
+**See what changed.** 0.5.0-alpha · Visual engineering change intelligence
 
 [Entry](docs/screens/entry.png) · [Taycan](docs/screens/taycan.png) · [Noctua](docs/screens/noctua.png) · [Hi-MO 9](docs/screens/longi.png) · [Pedrollo F](docs/screens/pump.png) · [Pump PDF](docs/pump.pdf) · [Example PDF](docs/example.pdf)
 
-Open an example or drop text-based PDFs. Confirm a family match to explore its prepared dataset. Each file is evaluated independently. The app extracts text and shows matching terms and snippets. It does not derive a revision, measurements or model from the upload.
+Drop one or more text-based product specification PDFs. Inspect a single model, compare compatible uploads or select two variants from a catalogue. Open Source text to check a reading against its page. Reports can include filenames and evidence excerpts. Only explicitly opened examples use prepared readings. Local presets apply to examples.
+
+Extraction supports selected layouts and fields. Family names alone cannot supply specifications. Scans require a text layer. See [validated documents and expected readings](docs/MANUFACTURERS.md), [workflow screenshots](docs/REVIEW.md), [sample upload report](docs/upload.pdf) and [data flow](docs/ARCHITECTURE.md).
 
 Drag to orbit, right-drag to pan and scroll to zoom. Pick parts in the model or tree. Use the layer button to explode the assembly and the view menu for standard orientations. Compare changes in the inspector. Export solid, wireframe, X-ray or current layout views together as a PDF.
 

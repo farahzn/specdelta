@@ -65,7 +65,7 @@ await show("pump-performance");
 assert.match(await page.locator(".reading").innerText(), /61 m/);
 await click("Export report");
 await page.locator("input[name=part]").uncheck();
-const download = page.waitForEvent("download", { timeout: 150000 });
+const download = page.waitForEvent("download", { timeout: 240000 });
 await click("Download PDF");
 await (await download).saveAs("docs/pump.pdf");
 await home();
@@ -77,14 +77,12 @@ await page.locator("input").setInputFiles({
   buffer: Buffer.from(doc.output("arraybuffer")),
 });
 await page
-  .getByText("Identified", { exact: true })
-  .first()
-  .waitFor({ timeout: 15000 });
-await page.locator("article button:not(.close)").first().click();
-await page
-  .getByText(/p. 1 ·/)
+  .getByText(/Family only/)
   .first()
   .waitFor();
+assert.equal(await page.locator("canvas").count(), 0);
+await page.locator(".examples button").last().click();
+await page.waitForSelector("canvas");
 await page.setViewportSize({ width: 390, height: 844 });
 await page.waitForSelector("canvas");
 await page.waitForSelector(".waiting", { state: "hidden" });

@@ -3,9 +3,14 @@ import * as T from "three";
 import { RoundedBoxGeometry } from "three/examples/jsm/geometries/RoundedBoxGeometry.js";
 import { products } from "./domain";
 
-export function pump(root: T.Group, variant: number) {
+export function pump(
+  root: T.Group,
+  variant: number,
+  dimensions?: Record<string, number>,
+) {
   const rows = products.find((p) => p.id === "pump")!.rows;
   const mm = (key: string) => {
+    if (dimensions?.[key]) return dimensions[key];
     const row = rows.find((r) => r.id === "pump-" + key)!;
     return (variant ? row.after : row.before)!.value!;
   };

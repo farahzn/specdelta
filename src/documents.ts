@@ -1,4 +1,5 @@
 // © 2027 Farah Zainab
+import { analyze, type Cell, type RecordSet } from "./intelligence";
 import { identify, format, type Product } from "./domain";
 import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
 export type DocumentResult = {
@@ -7,10 +8,13 @@ export type DocumentResult = {
   size: number;
   message: string;
   result?: ReturnType<typeof identify>;
-  snippets?: string[];
+  records?: RecordSet[];
+  url: string;
+  done?: boolean;
 };
 export async function read(
   file: File,
+  url: string,
   progress: (change: Partial<DocumentResult>) => void,
 ) {
   if (!file.size)
@@ -27,25 +31,49 @@ export async function read(
     });
     try {
       const pdf = await task.promise;
-      const pages: string[] = [],
-        snippets: string[] = [];
+      const pages: Cell[][] = [];
       for (let i = 1; i <= pdf.numPages; i++) {
         progress({ message: "Reading page " + i + " of " + pdf.numPages });
         const page = await pdf.getPage(i);
         const content = await page.getTextContent();
-        const text = content.items
-          .map((item) => ("str" in item ? item.str : ""))
-          .join(" ");
-        pages.push(text);
-        for (const hit of text.matchAll(
-          /.{0,20}(?:\b20\d\d\b|\d+(?:[.,]\d+)?\s*(?:kWh|kW|W\b|mm|%)|battery|actuator|cells|\bF\s*(?:40\s*\/\s*160|50\s*\/\s*200)\s*A\b).{0,18}/gi,
-        )) {
-          if (snippets.length < 6) snippets.push("p. " + i + " · " + hit[0]);
-        }
+        pages.push(
+          content.items.flatMap((t) =>
+            "str" in t && t.str.trim()
+              ? [
+                  {
+                    text: t.str.trim(),
+                    x: t.transform[4],
+                    y: t.transform[5],
+                    w: t.width,
+                  },
+                ]
+              : [],
+          ),
+        );
         page.cleanup();
       }
-      const result = identify(pages.join(" "));
-      progress({ message: result.state, result, snippets });
+      progress({ message: "Matching model labels and table columns…" });
+      const text = pages
+        .flat()
+        .map((c) => c.text)
+        .join(" ");
+      const result = identify(text);
+      const records = analyze(pages, file.name, url);
+      progress({
+        result,
+        records,
+        message: records.length
+          ? records
+              .map((r) => r.model + " · " + r.fields.length + " readings")
+              .join(" / ")
+          : !text
+            ? "No readable text · OCR unavailable"
+            : result.matches.length > 1
+              ? "Multiple possible matches"
+              : result.matches.length
+                ? "Family only · exact model or readings uncertain"
+                : "Unsupported product",
+      });
     } finally {
       await task.destroy();
     }
@@ -104,7 +132,12 @@ export async function report(
       p.relationship,
   );
   line(context.slice(0, 160));
-  const rows = p.rows.filter((r) => !part || r.component === part);
+  const upload = !p.url;
+  const rows = p.rows.filter(
+    (r) =>
+      (!part || r.component === part) &&
+      (comparison || !upload || !!(p.labels.length === 1 ? r.before : r.after)),
+  );
   const delta =
     rows.find((r) => r.documented && r.id === activeField) ??
     rows.find((r) => r.documented);
@@ -170,14 +203,24 @@ export async function report(
     );
   }
   room(85);
-  line("Reference specifications", 14, true);
+  line(
+    upload ? "Extracted specifications" : "Reference specifications",
+    14,
+    true,
+  );
   if (!rows.length) line("No specifications available for this component.");
   if (comparison && rows.length) {
     const table = (values: string[]) => {
-      values.forEach((v, i) =>
-        pdf.setFontSize(9).text(v, [40, 180, 261, 350][i], y),
+      pdf.setFontSize(9);
+      const wrapped = values.map(
+        (v, i) => pdf.splitTextToSize(v, [128, 79, 79, 194][i]) as string[],
       );
-      y += 23;
+      const height = 12 * Math.max(...wrapped.map((c) => c.length)) + 11;
+      room(height);
+      wrapped.forEach((v, i) =>
+        pdf.setFontSize(9).text(v, [40, 176, 265, 354][i], y),
+      );
+      y += height;
     };
     const header = () => table(["Parameter", ...p.labels, p.term]);
     room(48);
@@ -188,11 +231,62 @@ export async function report(
         header();
       }
       pdf.setDrawColor("#d2dbe4").line(40, y - 15, 555, y - 15);
-      table([r.parameter, format(r.before), format(r.after), r.change]);
+      table([
+        r.parameter,
+        r.before ? format(r.before) : "—",
+        r.after ? format(r.after) : "—",
+        r.change,
+      ]);
     }
   } else
     for (const r of rows)
-      line(r.parameter + " · " + p.labels[1] + " · " + format(r.after));
+      line(
+        r.parameter +
+          " · " +
+          p.labels.at(-1) +
+          " · " +
+          format(p.labels.length === 1 ? r.before : r.after),
+      );
+  if (upload) {
+    line(
+      "Extracted from uploaded documents · verify against original pages",
+      11,
+      true,
+    );
+    for (const row of rows) {
+      const readings = comparison
+        ? [row.before, row.after]
+        : [p.labels.length === 1 ? row.before : row.after];
+      for (const field of readings) {
+        if (!field?.source) continue;
+        const src = field.source;
+        room(45);
+        line(
+          [
+            field.model,
+            field.parameter,
+            format(field),
+            field.kind,
+            field.conditions,
+            field.conflict ? "Conflicting evidence" : "",
+          ]
+            .filter(Boolean)
+            .join(" · "),
+          10,
+          true,
+        );
+        line(src.title + " / " + src.page + " · " + src.text, 9);
+      }
+    }
+    line(p.conditions, 9);
+    line(
+      views.length
+        ? "Illustrative asset. Only cited readings come from the upload. Verify before engineering use."
+        : "No exact 3D asset available. Verify against original documents.",
+    );
+    pdf.save("specdelta-upload-" + date + ".pdf");
+    return;
+  }
   if (comparison)
     for (const r of rows)
       if (r.before?.source)
