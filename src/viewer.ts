@@ -4,11 +4,13 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { build } from "./models";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { products, vocabulary, type Kind } from "./domain";
 export type View = {
   revision?: number;
   layout?: string;
   amount?: number;
-  changed?: string[];
+  field?: string;
+  highlight?: Kind;
   note?: string;
   mode: string;
   part: string;
@@ -70,9 +72,14 @@ export async function create(
   const pin = document.createElement("div");
   pin.className = "pin";
   host.append(pin);
-  const frame = root.getObjectByName("Housing");
+  const depth = products
+    .find((product) => product.id === id)
+    ?.rows.find((row) => row.geometryStatus === "Documented dimension");
+  const frame = depth ? root.getObjectByName(depth.component) : undefined;
+  const thin = depth?.before?.value ?? 0,
+    thick = depth?.after?.value ?? 1;
   const overlay = new T.Group();
-  if (id === "noctua" && frame) {
+  if (frame) {
     for (const m of frame.children as T.Mesh[]) {
       const edge = new T.LineSegments(
         new T.EdgesGeometry(m.geometry, 23),
@@ -86,20 +93,20 @@ export async function create(
       overlay.add(edge);
     }
     // Witness lines at the two documented back planes. Front face is the common datum.
-    const delta = 25 / 30 - 15 / 30;
+    const delta = thick / 30 - thin / 30;
     const path = [
-      [-0.78, 0.74, -15 / 30],
-      [-0.78, 0.74, -25 / 30],
-      [-0.78, 0.74, -25 / 30],
+      [-0.78, 0.74, -thin / 30],
+      [-0.78, 0.74, -thick / 30],
+      [-0.78, 0.74, -thick / 30],
       [-0.78, 0.74 + delta * 0.22, -0.77],
-      [-0.78, 0.74, -25 / 30],
+      [-0.78, 0.74, -thick / 30],
       [-0.78, 0.74 - delta * 0.22, -0.77],
       [-0.78, 0.74, -0.5],
       [-0.78, 0.81, -0.56],
       [-0.78, 0.74, -0.5],
       [-0.78, 0.67, -0.56],
     ];
-    for (const z of [-15 / 30, -25 / 30])
+    for (const z of [-thin / 30, -thick / 30])
       path.push([-0.78, -2.16, z], [-0.78, 2.16, z]);
     const guide = new T.LineSegments(
       new T.BufferGeometry().setFromPoints(
@@ -140,7 +147,7 @@ export async function create(
   };
   const split = () => state.layout === "Side by side";
   const version = (i: number) => {
-    if (frame && id === "noctua") frame.scale.z = i === 0 ? 0.6 : 1;
+    if (frame) frame.scale.z = i === 0 ? thin / thick : 1;
   };
   const draw = () => {
     const w = canvas.clientWidth,
@@ -164,7 +171,7 @@ export async function create(
       state.mode === "Solid" &&
       !state.part &&
       (id === "taycan" || id === "longi") &&
-      !state.changed?.length;
+      !state.highlight;
     renderer.setScissorTest(pair);
     for (const i of pair ? [0, 1] : [state.revision ?? 1]) {
       version(i);
@@ -225,7 +232,9 @@ export async function create(
     }
     for (const m of meshes) {
       const name = m.parent!.name,
-        selected = name === next.part,
+        selected =
+          name === next.part &&
+          !["Side by side", "Reveal", "Overlay"].includes(next.layout ?? ""),
         wire = next.mode === "Wireframe";
       const exterior = [
         "Body shell",
@@ -244,15 +253,18 @@ export async function create(
         "Cells",
         "Junction box",
       ].includes(name);
-      const focus = !!next.changed?.includes(name);
+      const removed = selected && next.highlight === "Removed";
+      const changesOnly = next.layout === "Changes only";
+      const accent = next.highlight
+        ? vocabulary[next.highlight].color
+        : "#215be2";
       const ghost =
         !selected &&
-        (next.part
+        (!["Side by side", "Reveal", "Overlay"].includes(next.layout ?? "") &&
+        next.part
           ? true
-          : next.changed?.length
-            ? !focus
-            : next.mode === "X-ray" && exterior);
-      const flat = wire || ghost;
+          : next.mode === "X-ray" && exterior);
+      const flat = wire || ghost || removed;
       if (!m.userData.original) {
         m.userData.original = m.material;
         m.userData.flat = new T.MeshBasicMaterial({
@@ -282,13 +294,14 @@ export async function create(
           : name === "Front glass" && !selected
             ? 0.125
             : 1;
+      if (removed) mat.opacity = 0.085;
       mat.transparent = mat.opacity < 1;
       mat.depthWrite = mat.opacity === 1;
       mat.color.copy(m.userData.base);
-      if (wire || selected || focus)
-        mat.color.setHex(selected ? 0x2559fc : focus ? 0x1688ae : 0xffffff);
+      if (wire || selected) mat.color.set(selected ? accent : 0xffffff);
+      else if (changesOnly) mat.color.setHex(0x76879b);
       mat.forceSinglePass = true;
-      if (!flat) mat.emissive.setHex(selected ? 0x0b3094 : wire ? 0x777777 : 0);
+      if (!flat) mat.emissive.set(selected ? accent : 0).multiplyScalar(0.22);
       if ((wire || selected) && !m.children.length) {
         const edge = new T.LineSegments(
           new T.EdgesGeometry(m.geometry, 19),
@@ -303,8 +316,8 @@ export async function create(
           T.LineBasicMaterial
         >;
         edge.visible = wire || selected;
-        edge.material.color.setHex(
-          selected ? 0x103adb : exterior ? 0x51637a : 0x12283f,
+        edge.material.color.set(
+          selected ? accent : exterior ? 0x51637a : 0x12283f,
         );
         edge.material.opacity = selected
           ? 0.95
@@ -357,21 +370,23 @@ export async function create(
   function orient(label: string) {
     const front = id === "taycan" ? [-1, 0, 0] : [0, 0, 1];
     const dir =
-      label === "Front"
-        ? front
-        : label === "Side"
-          ? id === "taycan"
-            ? [0, 0, 1]
-            : [1, 0, 0]
-          : label === "Top"
-            ? [0, 1, 0.0001]
-            : id === "noctua"
-              ? [0.86, 0.42, 1]
-              : id === "charx"
-                ? [0.57, 0.42, 1]
-                : id === "longi"
-                  ? [-0.52, 1.12, 1]
-                  : [-0.885, 0.35, 1];
+      label === "Depth"
+        ? [1, 0.16, 0.265]
+        : label === "Front"
+          ? front
+          : label === "Side"
+            ? id === "taycan"
+              ? [0, 0, 1]
+              : [1, 0, 0]
+            : label === "Top"
+              ? [0, 1, 0.0001]
+              : id === "noctua"
+                ? [0.86, 0.42, 1]
+                : id === "charx"
+                  ? [0.57, 0.42, 1]
+                  : id === "longi"
+                    ? [-0.52, 1.12, 1]
+                    : [-0.885, 0.35, 1];
     camera.position.set(dir[0], dir[1], dir[2]);
     controls.target.set(0, 0, 0);
     controls.update();
@@ -435,6 +450,7 @@ export async function create(
       camera.updateProjectionMatrix();
       draw();
     },
+    activeField: () => state.field,
     capture: (mode: string, all = false) => {
       const prev = state;
       const position = camera.position.clone(),
@@ -443,12 +459,25 @@ export async function create(
 
       update({
         ...prev,
-        mode: mode === "Current" ? prev.mode : mode,
-        layout: mode === "Current" ? prev.layout : "",
-        changed: mode === "Current" ? prev.changed : [],
-        ...(all ? { hidden: [], solo: false, part: "" } : {}),
+        mode:
+          mode === "Geometry" ? "Solid" : mode === "Current" ? prev.mode : mode,
+        layout:
+          mode === "Geometry"
+            ? "Side by side"
+            : mode === "Current"
+              ? prev.layout
+              : "",
+        highlight: all ? undefined : prev.highlight,
+        ...(mode === "Geometry"
+          ? { hidden: [], solo: false, part: "", explode: false }
+          : all
+            ? { hidden: [], solo: false, part: "" }
+            : mode === "Solid" && prev.part
+              ? { hidden: [], solo: true, explode: false }
+              : {}),
       });
-      if (mode !== "Current" || all) fit();
+      if (mode === "Geometry") orient("Depth");
+      else if (mode !== "Current" || all) fit();
       const ratio = renderer.getPixelRatio();
       try {
         renderer.setPixelRatio(

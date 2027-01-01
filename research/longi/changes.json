@@ -1,7 +1,7 @@
 {
   "verification": "Reviewed",
   "relationship": "Variant comparison",
-  "conditions": "LR7-72HYD-635M vs LR7-72HYD-660M. Same LR7 table at standard test conditions (STC). Electrical bins share one illustrative assembly.",
+  "conditions": "LR7-72HYD-635M vs LR7-72HYD-660M. Same LR7 table at standard test conditions (STC). Electrical bins share one illustrative assembly. No bin-specific efficiency was listed in the STC table.",
   "references": [
     {
       "title": "LONGi · LR7-72HYD",

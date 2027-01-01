@@ -4,9 +4,9 @@ These are prepared readings from inspected manufacturer HTML. The source registe
 
 ## Automotive · [Porsche Taycan](../research/taycan/sources.md)
 
-Porsche's February 2024 launch release contrasts its first generation with the refresh. Six different readings concern three selectable systems. The comparison mixes clearly identified scopes within a generation study. It cannot describe one exact VIN, market or trim. The 93 and 105 kWh Performance Battery Plus numbers use the release's whole-kWh precision. The manufacturer directly compares 10–80% charge time at 15 °C and maximum recuperation during high-speed deceleration.
+Porsche's February 2024 launch release contrasts its first generation with the refresh. Six different readings concern three selectable systems. The comparison mixes clearly identified scopes within a generation study. It cannot describe one exact VIN, market or trim. The original 2019 launch specifies 93.4 kWh for Performance Battery Plus. Against the 2024 gross capacity of 105 kWh this gives +11.6 kWh (+12.42%). The 2024 release directly compares 10–80% charge time at 15 °C and maximum recuperation during high-speed deceleration.
 
-Three earlier values are derived. For 800 V peak DC, 320 minus 50 gives 270 kW. For the Turbo S sedan sprint to 100 km/h, 2.4 plus 0.4 gives 2.8 seconds. For Turbo S Launch Control output, 700 minus 140 gives 560 kW. System output and acceleration link to the drive system for navigation, without attributing causality to any individual motor. No physical change inferred.
+The original launch also confirms 270 kW peak charging, the Turbo S sprint of 2.8 seconds and its 560 kW launch output. System output and acceleration link to the drive system for navigation, without attributing causality to any individual motor. No physical change inferred.
 
 ## Electrical · [Noctua NF-A12 PWM](../research/noctua/sources.md)
 
@@ -16,7 +16,7 @@ Noctua publishes mechanical, electrical and performance tables for both NF-A12x1
 
 ## Solar · [LONGi Hi-MO 9](../research/longi/sources.md)
 
-The LR8 bin and test conditions in Pass 01 were incomplete. The manufacturer's LR7-72HYD table lists both 635M and 660M. Five differences come from its STC columns and two shared dimensions from Mechanical Parameters. These bins share the illustrative 6 × 24 arrangement. No assumed replacement, rewiring or increase in physical area.
+The LR8 bin and test conditions in Pass 01 were incomplete. The manufacturer's LR7-72HYD table lists both 635M and 660M. Five differences come from its STC columns and two shared dimensions from Mechanical Parameters. The published family efficiency maximum does not establish a bin-specific pair and is excluded. These bins share the illustrative 6 × 24 arrangement. No assumed replacement, rewiring or increase in physical area.
 
 ## Asset feasibility
 

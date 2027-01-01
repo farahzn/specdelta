@@ -1,6 +1,7 @@
 import { it, expect } from "vitest";
 import {
   compare,
+  classify,
   identify,
   normalize,
   products,
@@ -78,9 +79,7 @@ it("qualifies three curated cases with supported pairs and distinct sources for 
   expect(examples.map((p) => p.id)).toEqual(["taycan", "noctua", "longi"]);
   for (const p of examples) {
     expect(p.rows.length).toBeGreaterThanOrEqual(6);
-    expect(
-      p.rows.filter((r) => r.change.startsWith("Changed")).length,
-    ).toBeGreaterThanOrEqual(3);
+    expect(p.rows.filter((r) => r.documented).length).toBeGreaterThanOrEqual(3);
     for (const r of p.rows)
       for (const field of [r.before, r.after]) {
         expect(field?.value).toBeTypeOf("number");
@@ -97,4 +96,41 @@ it("recognizes the PWM models independently of the archived socket", () => {
   expect(identify("CHARX and NF-A12x25 PWM").state).toBe(
     "Multiple possible matches",
   );
+});
+
+const readings = (id: string) => products.find((p) => p.id === id)!.rows;
+it("retains launch precision and uses zero-based duration bars", () => {
+  const rows = readings("taycan");
+  expect(rows.find((r) => r.unit === "kWh")).toMatchObject({
+    absolute: 11.6,
+    percentage: 12.42,
+    recommended: "Performance",
+  });
+  expect(rows.find((r) => r.unit === "min")).toMatchObject({
+    visual: "Duration",
+    scale: [1, 18 / 37],
+  });
+});
+it("requires a verified, represented geometry difference", () => {
+  const { before, after } = readings("noctua").find((r) => r.geometry)!;
+  expect(classify(before, after).methods).toContain("Reveal");
+  expect(classify(before, before).kind).toBe("Unchanged");
+  expect(classify(before, { ...after!, status: "Inferred" }).methods).toEqual([
+    "Model",
+  ]);
+  expect(
+    classify(before, { ...after!, geometry: undefined }).methods,
+  ).not.toContain("Overlay");
+  for (const id of ["longi", "taycan"])
+    expect(readings(id).some((r) => r.methods.includes("Overlay"))).toBe(false);
+});
+it("requires explicit presence evidence and distinguishes non-dimensional edits", () => {
+  const a = readings("taycan")[0].before!;
+  expect(classify(a).kind).toBe("Unverified");
+  expect(classify({ ...a, kind: "Removed" }).kind).toBe("Removed");
+  expect(classify(undefined, { ...a, kind: "Added" }).kind).toBe("Added");
+  for (const kind of ["Material", "Assembly"] as const)
+    expect(classify({ ...a, kind }, { ...a, kind, value: 200 }).kind).toBe(
+      kind,
+    );
 });

@@ -30,6 +30,7 @@ import "@fontsource-variable/inter/index.css";
 import "./style.css";
 import {
   products,
+  vocabulary,
   format,
   restore,
   storageKey,
@@ -267,7 +268,7 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.2.0-alpha</h2>
+          <h2>specdelta. / 0.3.0-alpha</h2>
           <p>
             Explore technical changes visually. Drag to orbit, right-drag to pan
             and scroll to zoom. Select a part in the model or structure.
@@ -302,6 +303,16 @@ function App() {
                 part = data.has("part") ? project.part : "";
               try {
                 if (!viewer.current) throw Error();
+                if (
+                  data.has("compare") &&
+                  p.rows.some(
+                    (r) =>
+                      r.geometryStatus === "Documented dimension" &&
+                      (!part || part === r.component),
+                  ) &&
+                  !views.includes("Current")
+                )
+                  views.push("Geometry");
                 await report(
                   p,
                   part,
@@ -312,6 +323,7 @@ function App() {
                   })),
                   data.has("compare"),
                   data.has("sources"),
+                  viewer.current.activeField(),
                 );
                 configure(false);
               } catch {
@@ -373,31 +385,92 @@ function Workspace({
     [full, F] = useState(false),
     [failed, fail] = useState(false);
   const host = useRef<HTMLDivElement>(null);
-  const choose = (name: string) => {
-    if (innerWidth <= 1000) R(true);
-    set({ ...project, part: name });
-    hide(hidden.filter((x) => x !== name));
-    isolate(false);
-    if (innerWidth <= 1000) L(false);
-  };
-  const pick = useRef(choose);
-  pick.current = choose;
+  type Row = Product["rows"][number];
   const [comparison, layoutTo] = useState("Model"),
     [amount, slide] = useState(50);
   const [ready, loaded] = useState(false),
-    [selectedField, selectField] = useState("");
+    [selectedField, selectField] = useState(""),
+    [dimensions, showDimensions] = useState(true);
   const layout = revision === 2 ? comparison : "Model";
-  const changes = p.rows.filter((r) => r.change.startsWith("Changed"));
+  const changes = p.rows.filter((r) => r.documented);
   const targets = Array.from(new Set(changes.map((r) => r.component)));
-  const metric =
-    changes.find(
-      (r) => r.id === selectedField && (!part || r.component === part),
-    ) ??
-    changes.find((r) => r.component === part) ??
-    (!part ? changes[0] : undefined);
+  const depth = changes.find(
+    (r) => r.geometryStatus === "Documented dimension",
+  );
+  const performance = changes.find((r) => r.kind === "Performance");
+  const metric = p.rows.some(
+    (row) =>
+      row.id === selectedField && !row.documented && row.component === part,
+  )
+    ? undefined
+    : (changes.find(
+        (r) => r.id === selectedField && (!part || r.component === part),
+      ) ??
+      changes.find((r) => r.component === part) ??
+      (!part ? changes[0] : undefined));
+  const index = metric ? changes.indexOf(metric) : -1;
   const pair = layout === "Side by side" || layout === "Reveal";
+  const inspecting = layout === "Changes only" || layout === "Performance";
+  const geometry = ["Side by side", "Reveal", "Overlay"].includes(layout);
+  const recommended = metric?.recommended ?? changes[0]?.recommended;
+  const choose = (name: string) => {
+    const row = changes.find((r) => r.component === name);
+    selectField(row?.id ?? "");
+    if ((inspecting || geometry) && !row?.methods.includes(layout))
+      layoutTo(row?.recommended ?? "Model");
+    if (innerWidth <= 1000) {
+      L(false);
+      R(!!name && !inspecting);
+    }
+    set({ ...project, part: name });
+    hide(hidden.filter((x) => x !== name));
+    isolate(false);
+  };
+  function focus(
+    row: Row,
+    method = layout === "Changes only" && row.documented
+      ? layout
+      : row.recommended,
+  ) {
+    const physical = ["Side by side", "Overlay", "Reveal"].includes(method);
+    selectField(row.id);
+    layoutTo(method);
+    isolate(false);
+    hide(hidden.filter((x) => x !== row.component));
+    set({ ...project, part: row.component });
+    if (physical && layout !== method) {
+      spread(false);
+      slide(50);
+      viewer.current?.orient(method === "Overlay" ? "Side" : "Depth");
+    } else if (!physical && geometry) viewer.current?.orient("Isometric");
+    if (innerWidth <= 1000) {
+      L(false);
+      R(false);
+    }
+  }
+  function switchLayout(name: string) {
+    if (name === "Model") {
+      layoutTo(name);
+      choose("");
+      hide([]);
+      if (geometry) viewer.current?.orient("Isometric");
+      return;
+    }
+    const row = metric?.methods.includes(name)
+      ? metric
+      : name === "Performance"
+        ? performance
+        : name === "Changes only"
+          ? changes[0]
+          : depth;
+    if (row) focus(row, name);
+  }
+  function focusCompare(row: Row) {
+    focus(row, row.recommended);
+    set({ ...project, revision: 2, part: row.component });
+  }
   const note =
-    metric && revision === 2 && part
+    metric && revision === 2 && part && !geometry
       ? metric.component +
         " · " +
         metric.parameter +
@@ -406,9 +479,7 @@ function Workspace({
         " → " +
         format(metric.after) +
         "\n" +
-        metric.change.replace("Changed · ", "") +
-        " · " +
-        (metric.source?.title.split(" · ")[0] ?? "")
+        metric.change
       : "";
   const view = {
     mode,
@@ -420,8 +491,11 @@ function Workspace({
     layout,
     amount,
     note,
-    changed: layout === "Changes only" ? targets : [],
+    field: metric?.id,
+    highlight: (inspecting || geometry) && metric ? metric.kind : undefined,
   };
+  const pick = useRef(choose);
+  pick.current = choose;
   const current = useRef(view);
   current.current = view;
   useEffect(() => {
@@ -447,7 +521,18 @@ function Workspace({
   }, [p]);
   useEffect(() => {
     viewer.current?.update(current.current);
-  }, [mode, part, hidden, solo, explode, revision, layout, amount, note]);
+  }, [
+    mode,
+    part,
+    hidden,
+    solo,
+    explode,
+    revision,
+    layout,
+    amount,
+    note,
+    selectedField,
+  ]);
   useEffect(() => {
     viewer.current?.fit();
   }, [explode, solo]);
@@ -491,9 +576,8 @@ function Workspace({
                       <button onClick={() => choose(k)}>
                         {k}
                         {p.rows.some(
-                          (r) =>
-                            r.component === k && r.change.startsWith("Changed"),
-                        ) && <span title="Provisional difference">Δ</span>}
+                          (r) => r.component === k && r.documented,
+                        ) && <span title={p.term}>Δ</span>}
                       </button>
                       {tool(
                         "Toggle " + k,
@@ -518,6 +602,8 @@ function Workspace({
           )}
           <button
             onClick={() => {
+              layoutTo("Model");
+              selectField("");
               hide([]);
               isolate(false);
               spread(false);
@@ -530,7 +616,7 @@ function Workspace({
           </button>
         </aside>
       )}
-      <section className="stage">
+      <section className={"stage" + (inspecting ? " inspecting" : "")}>
         <div className="bar">
           {!full &&
             tool(
@@ -570,14 +656,111 @@ function Workspace({
             Preparing {p.name}…
           </div>
         )}
+        {revision === 2 && changes.length > 0 && (
+          <div className="navigator">
+            <button
+              aria-label={"Previous " + p.term.toLowerCase()}
+              onClick={() =>
+                focus(changes[(index <= 0 ? changes.length : index) - 1])
+              }
+            >
+              ‹
+            </button>
+            <button
+              className="navTitle"
+              onClick={() => focus(metric ?? changes[0])}
+              title="Open recommended comparison"
+            >
+              <small>
+                {p.term} {index < 0 ? "–" : index + 1} / {changes.length}
+              </small>
+              <b>{metric?.parameter ?? "Explore"}</b>
+            </button>
+            <button
+              aria-label={"Next " + p.term.toLowerCase()}
+              onClick={() => focus(changes[(index + 1) % changes.length])}
+            >
+              ›
+            </button>
+          </div>
+        )}
+        {inspecting && metric && (
+          <section className="reading" aria-live="polite">
+            <div className="headline">
+              <b>{metric.parameter}</b>
+              <strong style={{ color: vocabulary[metric.kind].color }}>
+                {metric.change}
+              </strong>
+            </div>
+            <div className={"values " + metric.visual}>
+              {[metric.before, metric.after].map((f, i) => (
+                <div key={i}>
+                  <span>{p.labels[i]}</span>
+                  {(metric.visual === "Bars" ||
+                    metric.visual === "Duration") && (
+                    <div className="track">
+                      <i style={{ width: metric.scale[i] * 100 + "%" }} />
+                    </div>
+                  )}
+                  <code>{format(f)}</code>
+                </div>
+              ))}
+            </div>
+            <div className="basis">
+              <span>{metric.conditions}</span>
+              {Array.from(
+                new Map(
+                  [metric.before, metric.after].map((f) => [
+                    f?.source?.url,
+                    f?.source,
+                  ]),
+                ).values(),
+              ).map(
+                (s, i) =>
+                  s && (
+                    <a
+                      key={s.url}
+                      title={s.title}
+                      href={s.url}
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      Source {i + 1}
+                    </a>
+                  ),
+              )}
+            </div>
+          </section>
+        )}
+        {layout === "Changes only" && metric && (
+          <div className="key">
+            <b style={{ color: vocabulary[metric.kind].color }}>
+              {vocabulary[metric.kind].symbol} {metric.kind} ·{" "}
+              {metric.component}
+            </b>{" "}
+            • Gray context
+          </div>
+        )}
+        {pair && depth && (
+          <label className="dimensions">
+            <input
+              type="checkbox"
+              checked={dimensions}
+              onChange={(e) => showDimensions(e.target.checked)}
+            />
+            Dimensions
+          </label>
+        )}
         {pair && (
           <div className="halves">
             {p.labels.map((label, i) => (
               <div key={label}>
                 {label}
                 <b>
-                  {metric?.parameter}{" "}
-                  {metric && format(i ? metric.after : metric.before)}
+                  {dimensions && metric?.parameter}{" "}
+                  {dimensions &&
+                    metric &&
+                    format(i ? metric.after : metric.before)}
                 </b>
               </div>
             ))}
@@ -602,7 +785,7 @@ function Workspace({
         )}
         {layout === "Overlay" && (
           <label className="opacity">
-            15 → 25 mm · +10 mm{" "}
+            {format(depth?.before)} → {format(depth?.after)} · {depth?.change}
             <input
               type="range"
               aria-label="Overlay opacity"
@@ -650,34 +833,22 @@ function Workspace({
         <footer>
           {revision === 2 ? (
             <div className="segment layouts">
-              {[
-                "Model",
-                "Side by side",
-                "Overlay",
-                "Reveal",
-                "Changes only",
-              ].map((name) => (
+              {p.layouts.map((name) => (
                 <button
                   key={name}
-                  disabled={name === "Overlay" && p.id !== "noctua"}
                   title={
-                    name === "Overlay" && p.id !== "noctua"
-                      ? "No verified geometry change"
+                    name === recommended
+                      ? "Recommended for this parameter"
                       : name
                   }
-                  className={comparison === name ? "active" : ""}
-                  onClick={() => {
-                    layoutTo(name);
-                    slide(50);
-                    if (name === "Changes only" || name === "Overlay") {
-                      choose("");
-                      hide([]);
-                      spread(false);
-                    }
-                    if (name === "Overlay") viewer.current?.orient("Side");
-                    else if (layout === "Overlay")
-                      viewer.current?.orient("Isometric");
-                  }}
+                  aria-label={
+                    name === "Performance" ? "Performance comparison" : name
+                  }
+                  className={
+                    (comparison === name ? "active " : "") +
+                    (name === recommended ? "recommended" : "")
+                  }
+                  onClick={() => switchLayout(name)}
                 >
                   {name}
                 </button>
@@ -694,6 +865,7 @@ function Workspace({
                 onClick={() => {
                   set({ ...project, revision: i });
                   if (i !== 2) layoutTo("Model");
+                  else if (metric && revision !== 2) focusCompare(metric);
                 }}
               >
                 {m}
@@ -704,7 +876,7 @@ function Workspace({
       </section>
       {right && !full && (
         <aside className="inspector">
-          <h3>Inspector</h3>
+          <h3>{p.relationship}</h3>
           <h2>{part || p.name}</h2>
           <p>{part ? p.parts[part].purpose : p.subtitle}</p>
           {part && (
@@ -727,7 +899,8 @@ function Workspace({
           {revision === 2 && (
             <>
               <h3>
-                {changes.length} differences · {targets.length} assemblies
+                {changes.length} {p.term.toLowerCase()}s · {targets.length}{" "}
+                {targets.length === 1 ? "assembly" : "assemblies"}
               </h3>
               <div className="jump">
                 {targets.map((k) => (
@@ -735,8 +908,7 @@ function Workspace({
                     key={k}
                     className={part === k ? "active" : ""}
                     onClick={() => {
-                      selectField("");
-                      choose(k);
+                      focus(changes.find((r) => r.component === k)!);
                     }}
                   >
                     {k}
@@ -744,27 +916,29 @@ function Workspace({
                 ))}
               </div>
               <small>
-                {p.id === "noctua"
-                  ? "Frame depth is scaled. Motor and rotor differences are ratings only."
-                  : p.id === "charx"
-                    ? "Legacy reference · depth unverified"
-                    : "Specification changes only. Shared geometry, overlay unavailable."}
+                {depth
+                  ? "Frame depth is scaled. Other differences are performance ratings."
+                  : performance
+                    ? "No geometric differences are documented in the available specifications. Explore the performance comparison instead."
+                    : "Legacy reference · depth unverified"}
               </small>
             </>
           )}
           <h3>Specifications</h3>
           {rows.map((r) => (
             <button
-              className="spec"
+              className={
+                "spec" + (part && metric?.id === r.id ? " selected" : "")
+              }
               key={r.id}
               onClick={() => {
-                selectField(r.id);
-                choose(r.component);
+                if (revision === 2) focus(r);
+                else choose(r.component);
               }}
             >
               <b>{r.parameter}</b>
               <small>
-                {r.component} · {r.conditions}
+                {r.kind} · {r.conditions ?? r.component}
               </small>
               <div>
                 {[r.before, r.after].map((f, i) =>
@@ -784,9 +958,8 @@ function Workspace({
                 )}
               </div>
               {revision === 2 && (
-                <small
-                  className={r.change.startsWith("Changed") ? "delta" : ""}
-                >
+                <small className={r.documented ? "delta" : ""}>
+                  {r.documented ? p.term + " · " : ""}
                   {r.change}
                 </small>
               )}

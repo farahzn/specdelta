@@ -707,3 +707,224 @@ button:disabled {
     font-size: 10px;
   }
 }
+.navigator,
+.reading,
+.key,
+.dimensions {
+  position: absolute;
+  background: white;
+  box-shadow: var(--shadow);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+.navigator {
+  top: 65px;
+  padding: 2px;
+  white-space: nowrap;
+}
+.navigator button {
+  font-size: 20px;
+  padding: 3px 9px;
+}
+.navigator .navTitle {
+  font-size: 12px;
+  padding: 6px;
+}
+.navTitle small {
+  font-size: 11px;
+}
+.reading {
+  display: block;
+  bottom: 73px;
+  width: min(458px, 90%);
+  padding: 12px 16px;
+}
+.headline,
+.values > div,
+.basis {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.headline strong {
+  font: 600 13px monospace;
+}
+.values {
+  margin: 9px 0;
+}
+.values span {
+  width: 63px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.values code {
+  margin: 2px 0;
+  font-size: 13px;
+  width: 98px;
+  text-align: right;
+}
+.track {
+  height: 8px;
+  background: #edf1f7;
+  border-radius: 2px;
+  flex: 1;
+}
+.track i {
+  display: block;
+  height: 100%;
+  background: #73859e;
+  border-radius: 2px;
+}
+.values > div + div .track i {
+  background: var(--accent);
+}
+.values.Numbers,
+.values.Percentage {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.values.Numbers > div,
+.values.Percentage > div {
+  background: var(--surface);
+  padding: 8px;
+  flex: 1;
+  flex-wrap: wrap;
+}
+.basis,
+.key,
+.dimensions {
+  font-size: 11px;
+  color: var(--muted);
+}
+.basis span {
+  flex: 1;
+}
+.basis a {
+  white-space: nowrap;
+}
+.key {
+  top: 110px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+.dimensions {
+  top: 111px;
+  padding: 4px 9px;
+}
+.inspecting .scene {
+  inset: 133px 0 220px;
+}
+.inspecting .lower {
+  bottom: 83px;
+}
+.inspecting .lower b,
+.inspecting .lower small {
+  display: none;
+}
+.inspecting .tools {
+  top: 42%;
+}
+.opacity {
+  top: 115px;
+  z-index: 1;
+}
+.stage .scene {
+  top: 108px;
+}
+.stage.inspecting .scene {
+  top: 137px;
+}
+.layouts button {
+  font-size: 11px;
+  padding: 7px;
+}
+.layouts .recommended:before {
+  content: "★";
+  color: #215be2;
+  font-size: 11px;
+}
+.layouts .recommended {
+  gap: 4px;
+}
+.spec.selected {
+  background: #f3f7ff;
+  box-shadow: inset 3px 0 var(--accent);
+  padding-inline: 8px;
+}
+@container (max-width:850px) {
+  .lower {
+    bottom: 110px;
+  }
+  .stage .scene {
+    bottom: 156px;
+  }
+  .stage.inspecting .scene {
+    bottom: 246px;
+  }
+  .reading {
+    bottom: 107px;
+  }
+  .inspecting .lower {
+    bottom: 252px;
+  }
+  .stage footer {
+    flex-direction: column;
+    gap: 4px;
+  }
+  .halves {
+    top: 110px;
+  }
+  .dimensions {
+    top: 151px;
+  }
+}
+@container (max-width:550px) {
+  .reading {
+    width: 96%;
+    padding: 10px;
+  }
+  .navigator .navTitle {
+    font-size: 11px;
+  }
+  .layouts {
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .layouts button {
+    padding: 5px;
+    font-size: 10px;
+  }
+  .stage.inspecting .scene {
+    right: 25px;
+    bottom: 272px;
+  }
+  .inspecting .lower {
+    bottom: 280px;
+  }
+  .reading {
+    bottom: 121px;
+  }
+  .basis {
+    gap: 5px;
+  }
+  .basis span {
+    font-size: 10px;
+  }
+  .headline strong {
+    font-size: 11px;
+  }
+  .key {
+    font-size: 10px;
+  }
+  .navTitle small {
+    font-size: 10px;
+  }
+}

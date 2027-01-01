@@ -15,7 +15,8 @@
         "page": "STC · Pmax",
         "text": "635 W",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "longi-1",
@@ -31,7 +32,8 @@
         "page": "STC · Voc",
         "text": "53.5 V",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "longi-2",
@@ -47,7 +49,8 @@
         "page": "STC · Isc",
         "text": "15.01 A",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "longi-3",
@@ -63,7 +66,8 @@
         "page": "STC · Vmp",
         "text": "44.36 V",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "longi-4",
@@ -79,7 +83,8 @@
         "page": "STC · Imp",
         "text": "14.32 A",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "longi-5",
@@ -95,7 +100,8 @@
         "page": "Mechanical parameters",
         "text": "2382 mm",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Geometric"
     },
     {
       "id": "longi-6",
@@ -111,7 +117,8 @@
         "page": "Mechanical parameters",
         "text": "1134 mm",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Geometric"
     }
   ]
 }

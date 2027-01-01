@@ -1,8 +1,12 @@
 {
   "verification": "Reviewed",
-  "relationship": "Generation study",
-  "conditions": "Porsche launch comparison. Family peaks and Turbo S sedan results have separate scopes. Earlier peak DC, sprint and launch output are calculated from stated changes. Capacity rounded as published.",
+  "relationship": "Generation comparison",
+  "conditions": "Performance Battery Plus capacity uses the original launch precision. Family charging and recuperation limits are separate from Turbo S sedan sprint and launch output.",
   "references": [
+    {
+      "title": "Porsche · 2019 launch",
+      "url": "https://newsroom.porsche.com/en/2019/products/porsche-taycan-world-premiere-live-all-electric-sports-car-18445.html"
+    },
     {
       "title": "Porsche · 7 Feb 2024",
       "url": "https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html"
