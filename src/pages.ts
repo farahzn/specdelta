@@ -1,7 +1,7 @@
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { Sheet } from "./open";
 import type { Cell } from "./intelligence";
-import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { Trace, withPdf } from "./pdf";
 
 // Inspect vector extents as well as raster sizes. A complete page retains
 // dimensions and captions even when a drawing consists of many paths.
@@ -10,9 +10,11 @@ export async function inspectPage(
   cells: Cell[],
   file: string,
   url: string,
+  trace: Trace,
 ): Promise<Sheet> {
-  const { OPS } = await import("pdfjs-dist");
+  const { OPS } = await import("pdfjs-dist/legacy/build/pdf.mjs");
   const { fnArray, argsArray } = await page.getOperatorList();
+  trace.stage = "visual";
   let shapes = 0,
     paths = 0,
     image = false;
@@ -51,27 +53,34 @@ export async function inspectPage(
     page: page.pageNumber,
     label,
     score: hit ? 100 : image ? 70 : shapes > 8 ? Math.min(shapes, 60) : 0,
-    ocr: !cells.length && paths > 500,
+    ocr: !cells.length && (paths > 500 || image),
   };
 }
-export async function renderSheet(sheet: Sheet, canvas: HTMLCanvasElement) {
-  const lib = await import("pdfjs-dist");
-  lib.GlobalWorkerOptions.workerSrc = worker;
-  const task = lib.getDocument({
-    url: sheet.url,
-    useWasm: false,
-    useSystemFonts: true,
-  });
+export async function renderSheet(
+  sheet: Pick<Sheet, "url" | "page">,
+  canvas: HTMLCanvasElement,
+  signal: AbortSignal,
+  edge = 2500,
+) {
+  const trace = new Trace();
+  trace.page = sheet.page;
   try {
-    const page = await (await task.promise).getPage(sheet.page);
-    const v = page.getViewport({ scale: 1 }),
-      viewport = page.getViewport({
-        scale: 2500 / Math.max(v.width, v.height),
-      });
-    canvas.width = viewport.width;
-    canvas.height = viewport.height;
-    await page.render({ canvas, viewport }).promise;
-  } finally {
-    await task.destroy();
+    trace.stage = "file";
+    const bytes = await (await fetch(sheet.url, { signal })).arrayBuffer();
+    await withPdf(bytes, trace, signal, async (pdf) => {
+      trace.stage = "page";
+      const page = await pdf.getPage(sheet.page);
+      trace.stage = "render";
+      const v = page.getViewport({ scale: 1 }),
+        viewport = page.getViewport({
+          scale: edge / Math.max(v.width, v.height),
+        });
+      canvas.width = viewport.width;
+      canvas.height = viewport.height;
+      await page.render({ canvas, viewport }).promise;
+      trace.rendered = true;
+    });
+  } catch (e) {
+    if (!signal.aborted) throw new Error(trace.issue(e));
   }
 }

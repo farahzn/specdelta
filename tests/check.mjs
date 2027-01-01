@@ -159,7 +159,7 @@ for (const text of [
   "Unable to read PDF",
 ])
   await page.getByText(text).first().waitFor({ timeout: 8000 });
-assert.equal(await page.locator("article button:not(.close)").count(), 0);
+assert.equal(await page.locator("article button:not(.close):not(.recovery)").count(), 0);
 await home();
 for (const [width, height] of [
   [1920, 1080],
