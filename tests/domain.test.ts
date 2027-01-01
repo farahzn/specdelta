@@ -45,9 +45,11 @@ it("requires sources for verified values", () => {
         expect(f?.status).toBe(
           f?.value == null
             ? "Unknown"
-            : f.source
-              ? "Verified reference"
-              : "Unverified",
+            : f.source?.method.startsWith("Inverse")
+              ? "Inferred"
+              : f.source
+                ? "Verified reference"
+                : "Unverified",
         );
 });
 it.each([
@@ -70,4 +72,29 @@ it("restores only supported presets", () => {
       getItem: () => JSON.stringify([preset, { ...preset, id: "x" }]),
     } as unknown as Storage),
   ).toEqual([preset]);
+});
+it("qualifies three curated cases with supported pairs and distinct sources for derived values", () => {
+  const examples = products.slice(0, 3);
+  expect(examples.map((p) => p.id)).toEqual(["taycan", "noctua", "longi"]);
+  for (const p of examples) {
+    expect(p.rows.length).toBeGreaterThanOrEqual(6);
+    expect(
+      p.rows.filter((r) => r.change.startsWith("Changed")).length,
+    ).toBeGreaterThanOrEqual(3);
+    for (const r of p.rows)
+      for (const field of [r.before, r.after]) {
+        expect(field?.value).toBeTypeOf("number");
+        expect(field?.source?.url).toMatch(/^https:/);
+        expect(field?.conditions).toBeTruthy();
+      }
+  }
+});
+it("recognizes the PWM models independently of the archived socket", () => {
+  expect(identify("Noctua NF-A12x15 PWM").matches.map((p) => p.id)).toEqual([
+    "noctua",
+  ]);
+  expect(identify("Noctua NF-A12x25 PWM").state).toBe("Identified");
+  expect(identify("CHARX and NF-A12x25 PWM").state).toBe(
+    "Multiple possible matches",
+  );
 });

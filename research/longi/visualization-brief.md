@@ -1,3 +1,1 @@
-# longi
-
-Illustrative procedural assembly with independently selectable Front glass, Cells, Encapsulation, Rear layer, Frame, Junction box, Cables. No inferred dimensions or verified counts. Both datasets share geometry.
+The two bins use the same illustrative laminate, rear connection paths, split boxes, bypass circuits and output leads. No inferred physical delta.

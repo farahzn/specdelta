@@ -1,8 +1,14 @@
-# taycan evidence register
+# Gen 1 vs 2024
 
-Provisional inputs from owner brief, Pass 01. Updated Performance Battery Plus ~105 kWh. Porsche reports up to 320 kW at 800 V (+50 kW). Exact year and trim pairing unverified.
+Porsche launch comparison. Family peaks and Turbo S sedan results have separate scopes. Earlier peak DC, sprint and launch output are calculated from stated changes. Capacity rounded as published.
 
-- [Porsche · Range and charging](https://newsroom.porsche.com/en/press-kits/taycan/Die-Reichweite-und-das-Laden.html)
-- [Porsche · Drive](https://newsroom.porsche.com/en/press-kits/taycan/Der-Antrieb.html)
+- [Porsche · 7 Feb 2024](https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html)
 
-Press kit supports family-level figures only. See opening charging paragraph and battery discussion. Earlier capacity remains a lead.
+- Gross capacity · Performance Battery Plus · rounded
+- 10–80% charge · Taycan family · 15 °C
+- Peak DC · 800 V DC · +50 kW
+- 0–100 km/h · Turbo S sedan · 0.4 s quicker
+- Launch output · Turbo S · Launch Control +140 kW
+- Peak recuperation · Family · high-speed deceleration
+
+No rights assumed for manufacturer geometry or illustrations.

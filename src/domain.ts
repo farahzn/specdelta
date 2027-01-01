@@ -67,7 +67,9 @@ export function compare(a?: Field, b?: Field) {
     signed(diff / normalize(b.unit, 1).value) +
     " " +
     (b.unit === "%" ? "pp" : b.unit) +
-    (x.value > 0 ? " (" + signed((diff / x.value) * 100) + "%)" : "")
+    (x.value > 0 && b.unit !== "dB(A)"
+      ? " (" + signed((diff / x.value) * 100) + "%)"
+      : "")
   );
 }
 function product(
@@ -97,7 +99,7 @@ function product(
       references: z.array(z.object({ title: z.string(), url: z.url() })),
       conditions: z.string(),
       relationship: z.string(),
-      verification: z.literal("Unverified"),
+      verification: z.enum(["Unverified", "Reviewed"]),
     })
     .parse(get("changes"));
   const rows = Array.from(
@@ -131,9 +133,25 @@ export const products = [
     "taycan",
     "Porsche Taycan",
     "Automotive",
-    "Performance Battery Plus",
+    "Generation study · Turbo S & family",
     /\btaycan\b/i,
     /\bporsche\b/i,
+  ),
+  product(
+    "noctua",
+    "Noctua NF-A12",
+    "Electrical",
+    "PWM fans · 15 vs 25 mm",
+    /\bnf-a12x(?:15|25)\s+pwm\b/i,
+    /\bnoctua\b/i,
+  ),
+  product(
+    "longi",
+    "LONGi Hi-MO 9",
+    "Solar",
+    "LR7-72HYD · 635M vs 660M",
+    /\b(?:hi[-\s‐‑]?mo\s*9|lr7-72hyd|lr8-66hyd)\b/i,
+    /\blongi\b/i,
   ),
   product(
     "charx",
@@ -142,14 +160,6 @@ export const products = [
     "Connect modular · Type 2",
     /\bcharx\b(?:\s+connect\s+modular)?/i,
     /phoenix\s+contact/i,
-  ),
-  product(
-    "longi",
-    "LONGi Hi-MO 9",
-    "Solar",
-    "Photovoltaic module",
-    /\b(?:hi[-\s‐‑]?mo\s*9|lr7-72hyd|lr8-66hyd)\b/i,
-    /\blongi\b/i,
   ),
 ];
 export type Product = (typeof products)[number];

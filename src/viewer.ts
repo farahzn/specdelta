@@ -2,23 +2,40 @@
 import * as T from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { build } from "./models";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 export type View = {
+  revision?: number;
+  layout?: string;
+  amount?: number;
+  changed?: string[];
+  note?: string;
   mode: string;
   part: string;
   hidden: string[];
   solo: boolean;
   explode: boolean;
 };
-export function create(
+export async function create(
   host: HTMLElement,
   id: string,
   pick: (name: string) => void,
 ) {
+  const body =
+    id === "taycan"
+      ? (
+          await new GLTFLoader().loadAsync(
+            import.meta.env.BASE_URL + "shell.glb",
+          )
+        ).scene
+      : undefined;
   const renderer = new T.WebGLRenderer({
     alpha: true,
     antialias: true,
     preserveDrawingBuffer: true,
   });
+  renderer.toneMapping = T.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.13;
   const canvas = renderer.domElement;
   renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
   host.append(canvas);
@@ -27,26 +44,152 @@ export function create(
   const controls = new OrbitControls(camera, canvas);
   controls.minZoom = 0.22;
   controls.maxZoom = 16;
-  const light = new T.DirectionalLight(0xfffaff, 1.52);
+  const light = new T.DirectionalLight(0xfffaff, 1.24);
   light.position.set(-4, 7, 3);
   const rim = new T.DirectionalLight(0xe4efff, 1.27);
   rim.position.set(4, 3, -6);
-  const root = build(id);
-  scene.add(root, light, rim, new T.HemisphereLight(0xffffff, 0x939eb4, 1.3));
+  const root = build(id, body);
+  const pmrem = new T.PMREMGenerator(renderer);
+  const studio = new RoomEnvironment();
+  const env = pmrem.fromScene(studio, 0.04, 0.1, 100, { size: 64 });
+  scene.environment = env.texture;
+  scene.environmentIntensity = 0.49;
+  studio.dispose();
+  pmrem.dispose();
+  scene.add(root, light, rim, new T.HemisphereLight(0xffffff, 0x939eb4, 0.78));
   const meshes: T.Mesh<T.BufferGeometry, T.MeshStandardMaterial>[] = [];
   root.traverse((o) => {
     if (o instanceof T.Mesh) meshes.push(o);
   });
-  const ink = new T.LineBasicMaterial({ color: 0x263953 });
-  const accent = new T.LineBasicMaterial({ color: 0x174ce7 });
   meshes.forEach((m) => {
     m.userData.base = m.material.color.clone();
   });
   const axes = document.createElement("div");
   axes.className = "axes";
   host.append(axes);
+  const pin = document.createElement("div");
+  pin.className = "pin";
+  host.append(pin);
+  const frame = root.getObjectByName("Housing");
+  const overlay = new T.Group();
+  if (id === "noctua" && frame) {
+    for (const m of frame.children as T.Mesh[]) {
+      const edge = new T.LineSegments(
+        new T.EdgesGeometry(m.geometry, 23),
+        new T.LineBasicMaterial({
+          color: 0xe2621e,
+          transparent: true,
+          depthTest: false,
+        }),
+      );
+      edge.renderOrder = 10;
+      overlay.add(edge);
+    }
+    // Witness lines at the two documented back planes. Front face is the common datum.
+    const delta = 25 / 30 - 15 / 30;
+    const path = [
+      [-0.78, 0.74, -15 / 30],
+      [-0.78, 0.74, -25 / 30],
+      [-0.78, 0.74, -25 / 30],
+      [-0.78, 0.74 + delta * 0.22, -0.77],
+      [-0.78, 0.74, -25 / 30],
+      [-0.78, 0.74 - delta * 0.22, -0.77],
+      [-0.78, 0.74, -0.5],
+      [-0.78, 0.81, -0.56],
+      [-0.78, 0.74, -0.5],
+      [-0.78, 0.67, -0.56],
+    ];
+    for (const z of [-15 / 30, -25 / 30])
+      path.push([-0.78, -2.16, z], [-0.78, 2.16, z]);
+    const guide = new T.LineSegments(
+      new T.BufferGeometry().setFromPoints(
+        path.map((v) => new T.Vector3(v[0], v[1], v[2] / 0.6)),
+      ),
+      new T.LineBasicMaterial({
+        color: 0x1558d9,
+        transparent: true,
+        depthTest: false,
+      }),
+    );
+    guide.renderOrder = 12;
+    overlay.add(guide);
+    overlay.scale.z = 0.6;
+    root.add(overlay);
+  }
+  const shade = new T.Mesh(
+    new T.PlaneGeometry(6.6, 3.8),
+    new T.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: T.DoubleSide,
+      vertexShader:
+        "varying vec2 p; void main(){p=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+      fragmentShader:
+        "varying vec2 p;void main(){float a=pow(abs(p.x),3.)+pow(abs(p.y),3.);gl_FragColor=vec4(.036,.073,.12,.32*exp(-5.*a));}",
+    }),
+  );
+  shade.rotation.x = -Math.PI / 2;
+  shade.position.y = id === "taycan" ? -0.712 : -0.27;
+  scene.add(shade);
+  let state: View = {
+    mode: "Solid",
+    part: "",
+    solo: false,
+    hidden: [],
+    explode: false,
+  };
+  const split = () => state.layout === "Side by side";
+  const version = (i: number) => {
+    if (frame && id === "noctua") frame.scale.z = i === 0 ? 0.6 : 1;
+  };
   const draw = () => {
-    renderer.render(scene, camera);
+    const w = canvas.clientWidth,
+      h = canvas.clientHeight;
+    if (!w || !h) return;
+    const reveal = state.layout === "Reveal",
+      pair = split() || reveal;
+    const width = split() ? w / 2 : w;
+    const cut = Math.round(w * (split() ? 0.5 : (state.amount ?? 50) / 100));
+    overlay.visible = state.layout === "Overlay" && !!frame?.visible;
+    overlay.position.copy(frame?.position ?? new T.Vector3());
+    if (overlay.visible)
+      for (const edge of overlay.children as T.LineSegments<
+        T.BufferGeometry,
+        T.LineBasicMaterial
+      >[])
+        edge.material.opacity = (state.amount ?? 50) / 100;
+    shade.visible =
+      !state.solo &&
+      !state.explode &&
+      state.mode === "Solid" &&
+      !state.part &&
+      (id === "taycan" || id === "longi") &&
+      !state.changed?.length;
+    renderer.setScissorTest(pair);
+    for (const i of pair ? [0, 1] : [state.revision ?? 1]) {
+      version(i);
+      renderer.setViewport(split() ? i * width : 0, 0, width, h);
+      if (pair) renderer.setScissor(i ? cut : 0, 0, i ? w - cut : cut, h);
+      renderer.render(scene, camera);
+    }
+    renderer.setScissorTest(false);
+    const target = state.part ? root.getObjectByName(state.part) : undefined;
+    pin.hidden = !state.note || !target?.visible || pair;
+    if (!pin.hidden && target) {
+      const center = new T.Box3()
+        .setFromObject(target)
+        .getCenter(new T.Vector3())
+        .project(camera);
+      pin.textContent = state.note!;
+      pin.style.left =
+        T.MathUtils.clamp(
+          ((center.x + 1) * w) / 2,
+          112,
+          Math.max(112, w - 114),
+        ) + "px";
+      pin.style.top =
+        T.MathUtils.clamp(((1 - center.y) * h) / 2, 96, h - 10) + "px";
+    }
     axes.replaceChildren(
       ...["X", "Y", "Z"].map((name, i) => {
         const v = new T.Vector3()
@@ -60,17 +203,21 @@ export function create(
       }),
     );
   };
-  controls.addEventListener("change", draw);
-  let state: View = {
-    mode: "Solid",
-    part: "",
-    solo: false,
-    hidden: [],
-    explode: false,
-  };
+  // Coalesce resize, controls and fit events. Only explicit captures require synchronous rendering.
+  let pending = 0;
+  function invalidate() {
+    if (!pending)
+      pending = requestAnimationFrame(() => {
+        pending = 0;
+        draw();
+      });
+  }
+  controls.addEventListener("change", invalidate);
   function update(next: View) {
+    const resizeNeeded = split() !== (next.layout === "Side by side");
     state = next;
     for (const g of root.children) {
+      if (g === overlay) continue;
       g.visible = next.solo
         ? g.name === next.part
         : !next.hidden.includes(g.name);
@@ -82,6 +229,7 @@ export function create(
         wire = next.mode === "Wireframe";
       const exterior = [
         "Body shell",
+        "Doors",
         "Cabin",
         "Chassis",
         "Housing",
@@ -91,41 +239,91 @@ export function create(
         "Front glass",
         "Rear layer",
         "Encapsulation",
+        "Battery enclosure",
+        "Rotor",
+        "Cells",
+        "Junction box",
       ].includes(name);
-      const faded =
+      const focus = !!next.changed?.includes(name);
+      const ghost =
         !selected &&
-        ((next.mode === "X-ray" && exterior) || (next.part && exterior));
+        (next.part
+          ? true
+          : next.changed?.length
+            ? !focus
+            : next.mode === "X-ray" && exterior);
+      const flat = wire || ghost;
+      if (!m.userData.original) {
+        m.userData.original = m.material;
+        m.userData.flat = new T.MeshBasicMaterial({
+          side: T.DoubleSide,
+          toneMapped: false,
+        });
+      }
+      m.material = flat ? m.userData.flat : m.userData.original;
       const mat = m.material;
       mat.polygonOffset = wire;
       mat.polygonOffsetFactor = 1;
       mat.polygonOffsetUnits = 2;
-      mat.opacity = faded
-        ? 0.109
-        : name === "Front glass" && !selected && !wire
-          ? 0.14
-          : 1;
+      mat.opacity = wire
+        ? selected
+          ? 1
+          : exterior
+            ? 0.042
+            : next.part
+              ? 0.09
+              : 1
+        : ghost
+          ? name === "Cells"
+            ? 0.19
+            : exterior
+              ? 0.073
+              : 0.195
+          : name === "Front glass" && !selected
+            ? 0.125
+            : 1;
       mat.transparent = mat.opacity < 1;
-      mat.depthWrite = !mat.transparent;
+      mat.depthWrite = mat.opacity === 1;
       mat.color.copy(m.userData.base);
-      if (wire || selected)
-        mat.color.setHex(selected ? (wire ? 0xb7d2ff : 0x3267ff) : 0xffffff);
-      mat.emissive.setHex(
-        wire ? (selected ? 0x38547a : 0x969696) : selected ? 0x082a93 : 0,
-      );
-      if (wire && !m.children.length)
-        m.add(new T.LineSegments(new T.EdgesGeometry(m.geometry, 27), ink));
+      if (wire || selected || focus)
+        mat.color.setHex(selected ? 0x2559fc : focus ? 0x1688ae : 0xffffff);
+      mat.forceSinglePass = true;
+      if (!flat) mat.emissive.setHex(selected ? 0x0b3094 : wire ? 0x777777 : 0);
+      if ((wire || selected) && !m.children.length) {
+        const edge = new T.LineSegments(
+          new T.EdgesGeometry(m.geometry, 19),
+          new T.LineBasicMaterial({ transparent: true, depthWrite: false }),
+        );
+        edge.renderOrder = 3;
+        m.add(edge);
+      }
       if (m.children.length) {
-        const edges = m.children[0] as T.LineSegments;
-        edges.visible = wire && !faded;
-        edges.material = selected ? accent : ink;
+        const edge = m.children[0] as T.LineSegments<
+          T.BufferGeometry,
+          T.LineBasicMaterial
+        >;
+        edge.visible = wire || selected;
+        edge.material.color.setHex(
+          selected ? 0x103adb : exterior ? 0x51637a : 0x12283f,
+        );
+        edge.material.opacity = selected
+          ? 0.95
+          : next.part
+            ? 0.18
+            : exterior
+              ? 0.6
+              : 0.69;
       }
     }
-    draw();
+    if (resizeNeeded) resize();
+    else invalidate();
   }
   function fit() {
+    version(1);
     const bounds = new T.Box3();
     root.updateMatrixWorld(true);
-    for (const g of root.children) if (g.visible) bounds.expandByObject(g);
+    for (const g of root.children)
+      if (g.visible && g !== overlay) bounds.expandByObject(g);
     if (bounds.isEmpty()) return;
     const center = bounds.getCenter(new T.Vector3()),
       dir = camera.position.clone().sub(controls.target).normalize();
@@ -150,9 +348,11 @@ export function create(
         );
       }
     const size = view.getSize(new T.Vector3());
-    camera.zoom = 0.82 * Math.min((2 * camera.right) / size.x, 6 / size.y);
+    camera.zoom =
+      (split() ? 0.76 : 0.82) *
+      Math.min((2 * camera.right) / size.x, 6 / size.y);
     camera.updateProjectionMatrix();
-    draw();
+    invalidate();
   }
   function orient(label: string) {
     const front = id === "taycan" ? [-1, 0, 0] : [0, 0, 1];
@@ -165,11 +365,13 @@ export function create(
             : [1, 0, 0]
           : label === "Top"
             ? [0, 1, 0.0001]
-            : id === "charx"
-              ? [0.57, 0.42, 1]
-              : id === "longi"
-                ? [-0.52, 1.12, 1]
-                : [-0.79, 0.425, 1];
+            : id === "noctua"
+              ? [0.86, 0.42, 1]
+              : id === "charx"
+                ? [0.57, 0.42, 1]
+                : id === "longi"
+                  ? [-0.52, 1.12, 1]
+                  : [-0.885, 0.35, 1];
     camera.position.set(dir[0], dir[1], dir[2]);
     controls.target.set(0, 0, 0);
     controls.update();
@@ -179,8 +381,9 @@ export function create(
     const w = host.clientWidth,
       h = host.clientHeight;
     if (!w || !h) return;
-    renderer.setSize(w, h);
-    camera.right = (3 * w) / h;
+    if (canvas.clientWidth !== w || canvas.clientHeight !== h)
+      renderer.setSize(w, h);
+    camera.right = (3 * w) / h / (split() ? 2 : 1);
     camera.left = -camera.right;
     camera.updateProjectionMatrix();
     fit();
@@ -188,6 +391,7 @@ export function create(
   update(state);
   orient("Isometric");
   resize();
+  draw();
   const observer = new ResizeObserver(resize);
   observer.observe(host);
   let down = [0, 0];
@@ -199,18 +403,26 @@ export function create(
     const ray = new T.Raycaster();
     ray.setFromCamera(
       new T.Vector2(
-        (e.offsetX / canvas.clientWidth) * 2 - 1,
+        (((e.offsetX / canvas.clientWidth) * (split() ? 2 : 1)) % 1) * 2 - 1,
         1 - (e.offsetY / canvas.clientHeight) * 2,
       ),
       camera,
     );
+    if (split() || state.layout === "Reveal")
+      version(
+        e.offsetX / canvas.clientWidth <
+          (split() ? 0.5 : (state.amount ?? 50) / 100)
+          ? 0
+          : 1,
+      );
+    root.updateMatrixWorld(true);
     const hits = ray.intersectObjects(
       meshes.filter((m) => m.parent!.visible),
       false,
     );
     const hit =
       hits.find(
-        (h) => ((h.object as T.Mesh).material as T.Material).opacity === 1,
+        (h) => ((h.object as T.Mesh).material as T.Material).opacity >= 0.4,
       ) ?? hits[0];
     if (hit) pick(hit.object.parent!.name);
   };
@@ -223,18 +435,20 @@ export function create(
       camera.updateProjectionMatrix();
       draw();
     },
-    capture: (sketch = false, all = false) => {
+    capture: (mode: string, all = false) => {
       const prev = state;
       const position = camera.position.clone(),
         target = controls.target.clone(),
         zoom = camera.zoom;
-      if (sketch || all)
-        update({
-          ...prev,
-          mode: sketch ? "Wireframe" : prev.mode,
-          ...(all ? { hidden: [], solo: false, part: "" } : {}),
-        });
-      if (all && (prev.solo || prev.hidden.length)) fit();
+
+      update({
+        ...prev,
+        mode: mode === "Current" ? prev.mode : mode,
+        layout: mode === "Current" ? prev.layout : "",
+        changed: mode === "Current" ? prev.changed : [],
+        ...(all ? { hidden: [], solo: false, part: "" } : {}),
+      });
+      if (mode !== "Current" || all) fit();
       const ratio = renderer.getPixelRatio();
       try {
         renderer.setPixelRatio(
@@ -250,29 +464,34 @@ export function create(
         return canvas.toDataURL();
       } finally {
         renderer.setPixelRatio(ratio);
+        update(prev);
         camera.position.copy(position);
         controls.target.copy(target);
         camera.zoom = zoom;
         camera.updateProjectionMatrix();
         controls.update();
-        update(prev);
+        invalidate();
       }
     },
     destroy() {
+      cancelAnimationFrame(pending);
       observer.disconnect();
       controls.dispose();
       scene.traverse((o) => {
         if (o instanceof T.Mesh || o instanceof T.LineSegments) {
           o.geometry.dispose();
           o.material.dispose();
+          o.userData.flat?.dispose();
+          o.userData.original?.dispose();
         }
       });
-      ink.dispose();
-      accent.dispose();
+      env.dispose();
       renderer.dispose();
       renderer.forceContextLoss();
-      host.replaceChildren();
+      canvas.remove();
+      axes.remove();
+      pin.remove();
     },
   };
 }
-export type Viewer = ReturnType<typeof create>;
+export type Viewer = Awaited<ReturnType<typeof create>>;

@@ -1,42 +1,102 @@
 {
   "Body shell": {
-    "parent": "Body",
-    "purpose": "Streamlined exterior",
+    "parent": "Exterior",
+    "purpose": "Outer panels and wheel arches",
+    "geometry": "Illustrative"
+  },
+  "Doors": {
+    "parent": "Exterior",
+    "purpose": "Side access panels and flush handles",
     "geometry": "Illustrative"
   },
   "Cabin": {
-    "parent": "Body",
-    "purpose": "Passenger compartment and glazing",
+    "parent": "Exterior",
+    "purpose": "Glazing, roof and structural pillars",
     "geometry": "Illustrative"
   },
-  "Wheels": {
-    "parent": "Body",
-    "purpose": "Transfer torque to the road",
+  "Lighting": {
+    "parent": "Exterior",
+    "purpose": "Headlamp clusters and rear light bar",
+    "geometry": "Illustrative"
+  },
+  "Mirrors": {
+    "parent": "Exterior",
+    "purpose": "Rearward visibility",
+    "geometry": "Illustrative"
+  },
+  "Seats": {
+    "parent": "Interior",
+    "purpose": "Occupant support and head restraints",
+    "geometry": "Illustrative"
+  },
+  "Dashboard": {
+    "parent": "Interior",
+    "purpose": "Instrument and display surfaces",
+    "geometry": "Illustrative"
+  },
+  "Steering": {
+    "parent": "Interior",
+    "purpose": "Column and driver controls",
     "geometry": "Illustrative"
   },
   "Chassis": {
-    "parent": "Platform",
-    "purpose": "Supports the body and powertrain",
+    "parent": "Running gear",
+    "purpose": "Load paths and structural rails",
+    "geometry": "Illustrative"
+  },
+  "Front suspension": {
+    "parent": "Running gear",
+    "purpose": "Spring and control arms",
+    "geometry": "Illustrative"
+  },
+  "Rear suspension": {
+    "parent": "Running gear",
+    "purpose": "Spring and control arms",
     "geometry": "Illustrative"
   },
   "Axles": {
-    "parent": "Platform",
+    "parent": "Running gear",
     "purpose": "Transmit torque to wheels",
     "geometry": "Illustrative"
   },
+  "Wheels": {
+    "parent": "Running gear",
+    "purpose": "Tyres and alloy spokes",
+    "geometry": "Illustrative"
+  },
+  "Brakes": {
+    "parent": "Running gear",
+    "purpose": "Discs and calipers",
+    "geometry": "Illustrative"
+  },
   "Battery": {
-    "parent": "Platform",
-    "purpose": "Stores traction energy",
+    "parent": "Electric powertrain",
+    "purpose": "Traction module representation",
+    "geometry": "Illustrative"
+  },
+  "Battery enclosure": {
+    "parent": "Electric powertrain",
+    "purpose": "Protective tray and perimeter",
     "geometry": "Illustrative"
   },
   "Electric drive": {
-    "parent": "Platform",
-    "purpose": "Converts electricity into torque",
+    "parent": "Electric powertrain",
+    "purpose": "Front and rear machines shown together for system figures",
+    "geometry": "Illustrative"
+  },
+  "Power electronics": {
+    "parent": "Electric powertrain",
+    "purpose": "Illustrative conversion and charging assemblies",
+    "geometry": "Illustrative"
+  },
+  "HV harness": {
+    "parent": "Electric powertrain",
+    "purpose": "Routes high-voltage connections",
     "geometry": "Illustrative"
   },
   "Thermal system": {
-    "parent": "Platform",
-    "purpose": "Regulates pack temperature",
+    "parent": "Thermal management",
+    "purpose": "Heat exchangers and coolant paths",
     "geometry": "Illustrative"
   }
 }

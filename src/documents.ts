@@ -62,10 +62,9 @@ export async function report(
   p: Product,
   part: string,
   context: string,
-  image: string,
+  views: { mode: string; image: string }[],
   comparison: boolean,
   evidence: boolean,
-  sketch: boolean,
 ) {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ compress: true, unit: "pt", format: "a4" });
@@ -104,34 +103,53 @@ export async function report(
       p.relationship,
   );
   line(context.slice(0, 160));
-  const { width, height } = pdf.getImageProperties(image);
-  const scale = Math.min(510 / width, 262 / height);
-  room(305);
-  pdf.addImage(
-    image,
-    "PNG",
-    (595 - width * scale) / 2,
-    y,
-    width * scale,
-    height * scale,
-  );
-  y += height * scale + 17;
-  line(
-    (sketch ? "Technical sketch" : "Viewport capture") +
-      "   /   " +
-      (part || "Complete product") +
-      "   /   Illustrative geometry",
-    10,
-    true,
-  );
-  y += 12;
-  line("Prepared data · Provisional unless marked", 14, true);
   const rows = p.rows.filter((r) => !part || r.component === part);
+  const delta = rows.find((r) => r.change.startsWith("Changed"));
+  for (const { image, mode } of views) {
+    const { width, height } = pdf.getImageProperties(image);
+    const scale = Math.min(510 / width, 262 / height);
+    room(325);
+    pdf.addImage(
+      image,
+      "PNG",
+      (595 - width * scale) / 2,
+      y,
+      width * scale,
+      height * scale,
+    );
+    y += height * scale + 17;
+    line(
+      (mode === "Wireframe" ? "Technical sketch" : mode) +
+        "   /   " +
+        (part || "Complete product") +
+        "   /   Illustrative geometry",
+      10,
+      true,
+    );
+    y += 12;
+    if (delta && comparison)
+      line(
+        delta.component +
+          " / " +
+          delta.parameter +
+          "   " +
+          format(delta.before) +
+          " to " +
+          format(delta.after) +
+          "   " +
+          delta.change,
+        10,
+        false,
+        "#2856da",
+      );
+  }
+  room(85);
+  line("Reference specifications", 14, true);
   if (!rows.length) line("No specifications available for this component.");
   if (comparison && rows.length) {
     const table = (values: string[]) => {
       values.forEach((v, i) =>
-        pdf.setFontSize(10).text(v, [40, 190, 290, 380][i], y),
+        pdf.setFontSize(9).text(v, [40, 180, 261, 350][i], y),
       );
       y += 23;
     };
@@ -153,12 +171,18 @@ export async function report(
     for (const r of rows)
       if (r.before?.source)
         line(
-          "Verified reference · " + r.parameter + " · " + r.before.source.page,
+          r.parameter +
+            " · " +
+            r.before.status +
+            " / " +
+            r.after?.status +
+            " · " +
+            r.before.source.page,
           9,
         );
   line(p.conditions);
   if (evidence) {
-    line("Evidence register · Pass 01 research leads", 10, true);
+    line("Evidence register · Manufacturer sources", 10, true);
     for (const ref of p.references) {
       room(20);
       pdf
@@ -175,7 +199,7 @@ export async function report(
     y += 22;
   }
   line(
-    "Differences are provisional arithmetic examples. Uploaded text does not establish a revision. Geometry is illustrative and is not manufacturer CAD. Independently verify before any engineering, compatibility or safety decision.",
+    "Uploaded text does not establish a revision. Geometry is illustrative and is not manufacturer CAD. Independently verify before any engineering, compatibility or safety decision.",
     10,
   );
   pdf.save("specdelta-" + p.id + "-analysis-" + date + ".pdf");
