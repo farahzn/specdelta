@@ -275,7 +275,7 @@ export async function report(
           10,
           true,
         );
-        line(src.title + " / " + src.page + " · " + src.text, 9);
+        line(src.title + " / " + src.page + " · " + src.text.replaceAll("₂", "2"), 9);
       }
     }
     line(p.conditions, 9);
