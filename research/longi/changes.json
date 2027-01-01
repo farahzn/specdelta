@@ -1,11 +1,10 @@
 {
-  "productId": "longi",
+  "verification": "Reviewed",
   "relationship": "Variant comparison",
-  "conditions": "LR7-72HYD-650M at STC. LR8 bin and test conditions unconfirmed. Differences are arithmetic examples only.",
-  "verification": "Unverified",
+  "conditions": "LR7-72HYD-635M vs LR7-72HYD-660M. Same LR7 table at standard test conditions (STC). Electrical bins share one illustrative assembly.",
   "references": [
     {
-      "title": "LONGi · Hi-MO 9",
+      "title": "LONGi · LR7-72HYD",
       "url": "https://www.longi.com/en/products/modules/hi-mo-9/"
     }
   ]

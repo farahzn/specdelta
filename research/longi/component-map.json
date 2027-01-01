@@ -1,37 +1,47 @@
 {
   "Front glass": {
     "parent": "Laminate",
-    "purpose": "Protects the active surface",
+    "purpose": "Protects active surface",
     "geometry": "Illustrative"
   },
   "Cells": {
     "parent": "Laminate",
-    "purpose": "Convert light to electricity",
+    "purpose": "Back-contact photovoltaic cells",
     "geometry": "Illustrative"
   },
   "Encapsulation": {
     "parent": "Laminate",
-    "purpose": "Separates and protects layers",
+    "purpose": "Protects active layers",
     "geometry": "Illustrative"
   },
   "Rear layer": {
     "parent": "Laminate",
-    "purpose": "Protects the module underside",
+    "purpose": "Protects the underside",
+    "geometry": "Illustrative"
+  },
+  "Interconnects": {
+    "parent": "Laminate",
+    "purpose": "Illustrative rear collection paths",
     "geometry": "Illustrative"
   },
   "Frame": {
     "parent": "Hardware",
-    "purpose": "Supports the laminate",
+    "purpose": "Edge profiles and corner joints",
     "geometry": "Illustrative"
   },
   "Junction box": {
     "parent": "Hardware",
-    "purpose": "Collects electrical connections",
+    "purpose": "Split terminal housings",
     "geometry": "Illustrative"
   },
   "Cables": {
     "parent": "Hardware",
-    "purpose": "Route output current",
+    "purpose": "Output leads and connectors",
+    "geometry": "Illustrative"
+  },
+  "Bypass circuits": {
+    "parent": "Hardware",
+    "purpose": "Illustrative diode and terminal connections",
     "geometry": "Illustrative"
   }
 }

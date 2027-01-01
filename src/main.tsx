@@ -226,7 +226,7 @@ function App() {
           </div>
           <h2>Example projects</h2>
           <div className="examples">
-            {products.map((m) => (
+            {products.slice(0, 3).map((m) => (
               <button key={m.id} onClick={() => open(initial(m))}>
                 <div className="thumb">
                   <label>{m.category}</label>
@@ -267,15 +267,16 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.1.0-alpha</h2>
+          <h2>specdelta. / 0.2.0-alpha</h2>
           <p>
             Explore technical changes visually. Drag to orbit, right-drag to pan
             and scroll to zoom. Select a part in the model or structure.
           </p>
           <p>
             PDF text matching runs locally. No OCR. Each file opens separately.
-            Example values are unverified and geometry is illustrative.
-            Independently verify all engineering decisions.
+            Check the evidence on each field. Model dimensions are indicative
+            and geometry is illustrative. Independently verify all engineering
+            decisions.
           </p>
           <p>
             One display preset per product is saved locally. Delete it under
@@ -297,7 +298,7 @@ function App() {
             onSubmit={async (e) => {
               e.preventDefault();
               const data = new FormData(e.currentTarget),
-                sketch = data.has("sketch"),
+                views = data.getAll("views").map(String),
                 part = data.has("part") ? project.part : "";
               try {
                 if (!viewer.current) throw Error();
@@ -305,10 +306,12 @@ function App() {
                   p,
                   part,
                   context,
-                  viewer.current.capture(sketch, !part),
+                  (views.length ? views : ["Current"]).map((mode) => ({
+                    mode,
+                    image: viewer.current!.capture(mode, !part),
+                  })),
                   data.has("compare"),
                   data.has("sources"),
-                  sketch,
                 );
                 configure(false);
               } catch {
@@ -322,10 +325,17 @@ function App() {
                 to {project.part}
               </label>
             )}
-            <label>
-              <input name="sketch" type="checkbox" defaultChecked /> Technical
-              sketch instead of current mode
-            </label>
+            {["Solid", "Wireframe", "X-ray", "Current"].map((mode) => (
+              <label key={mode}>
+                <input
+                  name="views"
+                  type="checkbox"
+                  value={mode}
+                  defaultChecked={mode !== "Current"}
+                />{" "}
+                {mode === "Current" ? "Current layout and mode" : mode}
+              </label>
+            ))}
             <label>
               <input name="compare" type="checkbox" defaultChecked /> Include
               comparison (otherwise second dataset)
@@ -372,16 +382,61 @@ function Workspace({
   };
   const pick = useRef(choose);
   pick.current = choose;
-  const current = useRef({ mode, part, hidden, solo, explode });
-  current.current = { mode, part, hidden, solo, explode };
+  const [comparison, layoutTo] = useState("Model"),
+    [amount, slide] = useState(50);
+  const [ready, loaded] = useState(false),
+    [selectedField, selectField] = useState("");
+  const layout = revision === 2 ? comparison : "Model";
+  const changes = p.rows.filter((r) => r.change.startsWith("Changed"));
+  const targets = Array.from(new Set(changes.map((r) => r.component)));
+  const metric =
+    changes.find(
+      (r) => r.id === selectedField && (!part || r.component === part),
+    ) ??
+    changes.find((r) => r.component === part) ??
+    (!part ? changes[0] : undefined);
+  const pair = layout === "Side by side" || layout === "Reveal";
+  const note =
+    metric && revision === 2 && part
+      ? metric.component +
+        " · " +
+        metric.parameter +
+        "\n" +
+        format(metric.before) +
+        " → " +
+        format(metric.after) +
+        "\n" +
+        metric.change.replace("Changed · ", "") +
+        " · " +
+        (metric.source?.title.split(" · ")[0] ?? "")
+      : "";
+  const view = {
+    mode,
+    part,
+    hidden,
+    solo,
+    explode,
+    revision,
+    layout,
+    amount,
+    note,
+    changed: layout === "Changes only" ? targets : [],
+  };
+  const current = useRef(view);
+  current.current = view;
   useEffect(() => {
     let active = true;
     import("./viewer")
-      .then(({ create }) => {
+      .then(async ({ create }) => {
         if (!active) return;
-        const v = create(host.current!, p.id, (n) => pick.current(n));
+        const v = await create(host.current!, p.id, (n) => pick.current(n));
+        if (!active) {
+          v.destroy();
+          return;
+        }
         viewer.current = v;
         v.update(current.current);
+        loaded(true);
       })
       .catch(() => fail(true));
     return () => {
@@ -391,8 +446,8 @@ function Workspace({
     };
   }, [p]);
   useEffect(() => {
-    viewer.current?.update({ mode, part, hidden, solo, explode });
-  }, [mode, part, hidden, solo, explode]);
+    viewer.current?.update(current.current);
+  }, [mode, part, hidden, solo, explode, revision, layout, amount, note]);
   useEffect(() => {
     viewer.current?.fit();
   }, [explode, solo]);
@@ -510,6 +565,52 @@ function Workspace({
             )}
         </div>
         <div className="scene" ref={host} />
+        {!ready && !failed && (
+          <div className="waiting" role="status">
+            Preparing {p.name}…
+          </div>
+        )}
+        {pair && (
+          <div className="halves">
+            {p.labels.map((label, i) => (
+              <div key={label}>
+                {label}
+                <b>
+                  {metric?.parameter}{" "}
+                  {metric && format(i ? metric.after : metric.before)}
+                </b>
+              </div>
+            ))}
+          </div>
+        )}
+        {pair && (
+          <div
+            className="rule"
+            style={{ left: (layout === "Reveal" ? amount : 50) + "%" }}
+          />
+        )}
+        {layout === "Reveal" && (
+          <input
+            className="reveal"
+            type="range"
+            min="0"
+            max="100"
+            aria-label="Reveal divider"
+            value={amount}
+            onChange={(e) => slide(+e.target.value)}
+          />
+        )}
+        {layout === "Overlay" && (
+          <label className="opacity">
+            15 → 25 mm · +10 mm{" "}
+            <input
+              type="range"
+              aria-label="Overlay opacity"
+              value={amount}
+              onChange={(e) => slide(+e.target.value)}
+            />
+          </label>
+        )}
         {failed && (
           <p role="alert">
             WebGL unavailable. Enable hardware acceleration or use the structure
@@ -547,13 +648,53 @@ function Workspace({
           </label>
         </div>
         <footer>
-          <small>{p.relationship}</small>
+          {revision === 2 ? (
+            <div className="segment layouts">
+              {[
+                "Model",
+                "Side by side",
+                "Overlay",
+                "Reveal",
+                "Changes only",
+              ].map((name) => (
+                <button
+                  key={name}
+                  disabled={name === "Overlay" && p.id !== "noctua"}
+                  title={
+                    name === "Overlay" && p.id !== "noctua"
+                      ? "No verified geometry change"
+                      : name
+                  }
+                  className={comparison === name ? "active" : ""}
+                  onClick={() => {
+                    layoutTo(name);
+                    slide(50);
+                    if (name === "Changes only" || name === "Overlay") {
+                      choose("");
+                      hide([]);
+                      spread(false);
+                    }
+                    if (name === "Overlay") viewer.current?.orient("Side");
+                    else if (layout === "Overlay")
+                      viewer.current?.orient("Isometric");
+                  }}
+                >
+                  {name}
+                </button>
+              ))}
+            </div>
+          ) : (
+            <small>{p.relationship}</small>
+          )}
           <div className="segment">
             {[...p.labels, "Compare"].map((m, i) => (
               <button
                 key={m}
                 className={revision === i ? "active" : ""}
-                onClick={() => set({ ...project, revision: i })}
+                onClick={() => {
+                  set({ ...project, revision: i });
+                  if (i !== 2) layoutTo("Model");
+                }}
               >
                 {m}
               </button>
@@ -583,26 +724,59 @@ function Workspace({
               ))}
             </details>
           )}
+          {revision === 2 && (
+            <>
+              <h3>
+                {changes.length} differences · {targets.length} assemblies
+              </h3>
+              <div className="jump">
+                {targets.map((k) => (
+                  <button
+                    key={k}
+                    className={part === k ? "active" : ""}
+                    onClick={() => {
+                      selectField("");
+                      choose(k);
+                    }}
+                  >
+                    {k}
+                  </button>
+                ))}
+              </div>
+              <small>
+                {p.id === "noctua"
+                  ? "Frame depth is scaled. Motor and rotor differences are ratings only."
+                  : p.id === "charx"
+                    ? "Legacy reference · depth unverified"
+                    : "Specification changes only. Shared geometry, overlay unavailable."}
+              </small>
+            </>
+          )}
           <h3>Specifications</h3>
-          <small className="warning">
-            Prepared data · Provisional unless marked
-          </small>
           {rows.map((r) => (
             <button
               className="spec"
               key={r.id}
-              onClick={() => choose(r.component)}
+              onClick={() => {
+                selectField(r.id);
+                choose(r.component);
+              }}
             >
               <b>{r.parameter}</b>
+              <small>
+                {r.component} · {r.conditions}
+              </small>
               <div>
                 {[r.before, r.after].map((f, i) =>
                   revision === 2 || revision === i ? (
                     <div key={i}>
                       <small>{p.labels[i]}</small>
                       <code>{format(f)}</code>
-                      {f?.source && (
+                      {f && (
                         <small>
-                          {f.status} · {f.source.page}
+                          {f.status === "Verified reference"
+                            ? "Verified"
+                            : f.status}
                         </small>
                       )}
                     </div>
@@ -621,7 +795,10 @@ function Workspace({
           {!rows.length && <p>No reference values available.</p>}
           <h3>Evidence</h3>
           <p>{p.conditions}</p>
-          <small>Pass 01 brief · Numerical differences are illustrative.</small>
+          <small>
+            Reference data · Geometry illustrative. A match does not establish a
+            document revision.
+          </small>
           {p.references.map((ref) => (
             <a key={ref.url} href={ref.url} target="_blank" rel="noreferrer">
               {ref.title}

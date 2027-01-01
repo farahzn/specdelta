@@ -1,14 +1,16 @@
 # specdelta.
 
-**See what changed.** 0.1.0-alpha · Visual engineering change intelligence
+**See what changed.** 0.2.0-alpha · Visual engineering change intelligence
 
-[Entry](docs/screens/entry.png) · [Taycan](docs/screens/taycan.png) · [CHARX](docs/screens/charx.png) · [Hi-MO 9](docs/screens/longi.png) · [Example PDF](docs/example.pdf)
+[Entry](docs/screens/entry.png) · [Taycan](docs/screens/taycan.png) · [Noctua](docs/screens/noctua.png) · [Hi-MO 9](docs/screens/longi.png) · [Example PDF](docs/example.pdf)
 
 Open an example or drop text-based PDFs. Confirm a family match to explore its prepared dataset. Each file is evaluated independently. The app extracts text and shows matching terms and snippets. It does not derive a revision, measurements or model from the upload.
 
-Drag to orbit, right-drag to pan and scroll to zoom. Pick parts in the model or tree. Use the layer button to explode the assembly and the view menu for standard orientations. Compare changes in the inspector. Export a sketch or current mode as a PDF.
+Drag to orbit, right-drag to pan and scroll to zoom. Pick parts in the model or tree. Use the layer button to explode the assembly and the view menu for standard orientations. Compare changes in the inspector. Export solid, wireframe, X-ray or current layout views together as a PDF.
 
 All geometry is illustrative. Differences describe the supplied numbers only. See [research](research) and [implementation status](docs/IMPLEMENTATION_STATUS.md) before interpreting them. Documents are processed in browser memory. One local preset per family stores selection, mode and comparison tab. Return home and use the trash button to delete it. Reports may contain the uploaded filename.
+
+Compare offers synchronized side-by-side views, a draggable reveal and a filter for changed assemblies. The Noctua example also supports a depth overlay. Review the [qualification notes](docs/QUALIFICATION.md) and [visual comparisons](docs/REVIEW.md).
 
 ## Run locally
 

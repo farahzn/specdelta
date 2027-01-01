@@ -1,53 +1,117 @@
 {
-  "label": "LR8-66HYD",
+  "label": "660M",
   "fields": [
     {
       "id": "longi-0",
       "component": "Cells",
-      "parameter": "Rated power",
+      "parameter": "Maximum power",
+      "value": 660,
       "unit": "W",
-      "value": 655,
-      "status": "Unverified"
+      "status": "Verified reference",
+      "conditions": "STC · Pmax",
+      "source": {
+        "title": "LONGi · LR7-72HYD",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "STC · Pmax",
+        "text": "660 W",
+        "method": "Manufacturer web reference"
+      }
     },
     {
       "id": "longi-1",
       "component": "Cells",
-      "parameter": "Efficiency",
-      "unit": "%",
-      "value": 24.2,
-      "status": "Unverified"
+      "parameter": "Open circuit",
+      "value": 54,
+      "unit": "V",
+      "status": "Verified reference",
+      "conditions": "STC · Voc",
+      "source": {
+        "title": "LONGi · LR7-72HYD",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "STC · Voc",
+        "text": "54 V",
+        "method": "Manufacturer web reference"
+      }
     },
     {
       "id": "longi-2",
       "component": "Cells",
-      "parameter": "Half-cut cells",
-      "unit": "cells",
-      "value": 132,
-      "status": "Unverified"
+      "parameter": "Short circuit",
+      "value": 15.41,
+      "unit": "A",
+      "status": "Verified reference",
+      "conditions": "STC · Isc",
+      "source": {
+        "title": "LONGi · LR7-72HYD",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "STC · Isc",
+        "text": "15.41 A",
+        "method": "Manufacturer web reference"
+      }
     },
     {
       "id": "longi-3",
-      "component": "Frame",
-      "parameter": "Length",
-      "unit": "mm",
-      "value": null,
-      "status": "Unknown"
+      "component": "Cells",
+      "parameter": "Voltage at Pmax",
+      "value": 44.85,
+      "unit": "V",
+      "status": "Verified reference",
+      "conditions": "STC · Vmp",
+      "source": {
+        "title": "LONGi · LR7-72HYD",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "STC · Vmp",
+        "text": "44.85 V",
+        "method": "Manufacturer web reference"
+      }
     },
     {
       "id": "longi-4",
-      "component": "Frame",
-      "parameter": "Width",
-      "unit": "mm",
-      "value": null,
-      "status": "Unknown"
+      "component": "Cells",
+      "parameter": "Current at Pmax",
+      "value": 14.72,
+      "unit": "A",
+      "status": "Verified reference",
+      "conditions": "STC · Imp",
+      "source": {
+        "title": "LONGi · LR7-72HYD",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "STC · Imp",
+        "text": "14.72 A",
+        "method": "Manufacturer web reference"
+      }
     },
     {
       "id": "longi-5",
       "component": "Frame",
-      "parameter": "Module mass",
-      "unit": "kg",
-      "value": null,
-      "status": "Unknown"
+      "parameter": "Length",
+      "value": 2382,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "Mechanical parameters",
+      "source": {
+        "title": "LONGi · LR7-72HYD",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "Mechanical parameters",
+        "text": "2382 mm",
+        "method": "Manufacturer web reference"
+      }
+    },
+    {
+      "id": "longi-6",
+      "component": "Frame",
+      "parameter": "Width",
+      "value": 1134,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "Mechanical parameters",
+      "source": {
+        "title": "LONGi · LR7-72HYD",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "Mechanical parameters",
+        "text": "1134 mm",
+        "method": "Manufacturer web reference"
+      }
     }
   ]
 }

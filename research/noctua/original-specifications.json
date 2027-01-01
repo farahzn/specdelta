@@ -1,0 +1,117 @@
+{
+  "label": "A12x15",
+  "fields": [
+    {
+      "id": "noctua-0",
+      "component": "Housing",
+      "parameter": "Frame depth",
+      "value": 15,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "Bare frame · without pads",
+      "source": {
+        "title": "NF-A12x15 PWM",
+        "url": "https://noctua.at/en/nf-a12x15-pwm/specification",
+        "page": "Bare frame · without pads",
+        "text": "15 mm",
+        "method": "Manufacturer web reference"
+      }
+    },
+    {
+      "id": "noctua-1",
+      "component": "Rotor",
+      "parameter": "Max speed",
+      "value": 1850,
+      "unit": "rpm",
+      "status": "Verified reference",
+      "conditions": "Speed range · maximum",
+      "source": {
+        "title": "NF-A12x15 PWM",
+        "url": "https://noctua.at/en/nf-a12x15-pwm/specification",
+        "page": "Speed range · maximum",
+        "text": "1850 rpm",
+        "method": "Manufacturer web reference"
+      }
+    },
+    {
+      "id": "noctua-2",
+      "component": "Rotor",
+      "parameter": "Max airflow",
+      "value": 94.2,
+      "unit": "m³/h",
+      "status": "Verified reference",
+      "conditions": "Free airflow rating",
+      "source": {
+        "title": "NF-A12x15 PWM",
+        "url": "https://noctua.at/en/nf-a12x15-pwm/specification",
+        "page": "Free airflow rating",
+        "text": "94.2 m³/h",
+        "method": "Manufacturer web reference"
+      }
+    },
+    {
+      "id": "noctua-3",
+      "component": "Rotor",
+      "parameter": "Static pressure",
+      "value": 1.53,
+      "unit": "mm H2O",
+      "status": "Verified reference",
+      "conditions": "Maximum static pressure",
+      "source": {
+        "title": "NF-A12x15 PWM",
+        "url": "https://noctua.at/en/nf-a12x15-pwm/specification",
+        "page": "Maximum static pressure",
+        "text": "1.53 mm H2O",
+        "method": "Manufacturer web reference"
+      }
+    },
+    {
+      "id": "noctua-4",
+      "component": "Motor",
+      "parameter": "Typical input",
+      "value": 1.27,
+      "unit": "W",
+      "status": "Verified reference",
+      "conditions": "Typical · 12 V",
+      "source": {
+        "title": "NF-A12x15 PWM",
+        "url": "https://noctua.at/en/nf-a12x15-pwm/specification",
+        "page": "Typical · 12 V",
+        "text": "1.27 W",
+        "method": "Manufacturer web reference"
+      }
+    },
+    {
+      "id": "noctua-5",
+      "component": "Motor",
+      "parameter": "Max input",
+      "value": 1.56,
+      "unit": "W",
+      "status": "Verified reference",
+      "conditions": "Maximum · 12 V",
+      "source": {
+        "title": "NF-A12x15 PWM",
+        "url": "https://noctua.at/en/nf-a12x15-pwm/specification",
+        "page": "Maximum · 12 V",
+        "text": "1.56 W",
+        "method": "Manufacturer web reference"
+      }
+    },
+    {
+      "id": "noctua-6",
+      "component": "Motor",
+      "parameter": "Rated voltage",
+      "value": 12,
+      "unit": "V",
+      "status": "Verified reference",
+      "conditions": "Electrical specifications",
+      "source": {
+        "title": "NF-A12x15 PWM",
+        "url": "https://noctua.at/en/nf-a12x15-pwm/specification",
+        "page": "Electrical specifications",
+        "text": "12 V",
+        "method": "Manufacturer web reference"
+      }
+    }
+  ]
+}

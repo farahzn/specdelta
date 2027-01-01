@@ -1,3 +1,1 @@
-# taycan
-
-Illustrative procedural assembly with independently selectable Body shell, Cabin, Wheels, Chassis, Axles, Battery, Electric drive, Thermal system. No inferred dimensions or verified counts. Both datasets share geometry.
+The Blender shell contains fenders, bonnet, end panels and separate doors. The runtime adds glazing, lights, cabin controls, seats, running gear, drive units and thermal paths. All geometry and module counts are illustrative.

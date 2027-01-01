@@ -532,3 +532,178 @@ footer .segment {
     transition: none !important;
   }
 }
+.stage {
+  container-type: inline-size;
+}
+.stage footer {
+  position: absolute;
+  bottom: 0;
+  width: 100%;
+  padding: 9px 5px;
+}
+.layouts button {
+  padding: 7px 8px;
+}
+button:disabled {
+  color: #767f90;
+  cursor: not-allowed;
+  background: #f7f8fa;
+}
+.scene {
+  inset: 73px 0 142px;
+}
+.waiting,
+.opacity,
+.pin {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #fffffff5;
+  padding: 8px 12px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  font-size: 12px;
+}
+.waiting {
+  top: 46%;
+}
+.opacity {
+  top: 75px;
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  color: #974413;
+}
+.pin {
+  white-space: pre-line;
+  font-size: 11px;
+  width: 213px;
+  line-height: 1.55;
+  border-left: 3px solid var(--accent);
+  transform: translate(-50%, calc(-100% - 33px));
+  pointer-events: none;
+  box-shadow: 0 2px 9px #13254a16;
+}
+.pin:after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: 2px;
+  height: 33px;
+  background: var(--accent);
+}
+.pin:before {
+  content: "";
+  position: absolute;
+  left: calc(50% - 3px);
+  top: calc(100% + 30px);
+  width: 8px;
+  height: 8px;
+  border-radius: 100%;
+  background: var(--accent);
+}
+.halves,
+.rule,
+.reveal {
+  position: absolute;
+  pointer-events: none;
+}
+.halves {
+  display: flex;
+  top: 76px;
+  width: 100%;
+  justify-content: space-between;
+  padding: 0 6%;
+  font-size: 12px;
+  color: var(--muted);
+}
+.halves b {
+  display: block;
+  color: var(--ink);
+  margin-top: 5px;
+}
+.halves > div + div {
+  text-align: right;
+}
+.rule {
+  top: 119px;
+  bottom: 145px;
+  border-left: 1px solid #7991ba;
+}
+.reveal {
+  width: 100%;
+  pointer-events: auto;
+  top: calc(50% - 38px);
+  appearance: none;
+  height: 2px;
+  background: transparent;
+  margin: 0;
+  cursor: ew-resize;
+}
+.reveal::-webkit-slider-thumb {
+  appearance: none;
+  width: 24px;
+  height: 33px;
+  background: var(--accent);
+  border: 4px double white;
+  border-radius: 12px;
+}
+.jump {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin: 0 0 10px;
+}
+.jump button {
+  font-size: 11px;
+  border: 1px solid var(--border);
+  padding: 5px 7px;
+}
+.spec small {
+  font-size: 11px;
+}
+.spec > div {
+  margin: 8px 0;
+}
+.spec {
+  padding: 12px 0;
+}
+@container (max-width:720px) {
+  .lower {
+    bottom: 111px;
+  }
+  .scene {
+    bottom: 162px;
+  }
+  .stage footer {
+    gap: 4px;
+  }
+  .layouts button {
+    font-size: 11px;
+    padding: 7px 6px;
+  }
+  .halves {
+    font-size: 10px;
+  }
+  .opacity {
+    width: 198px;
+  }
+}
+@container (max-width:480px) {
+  .stage footer {
+    flex-direction: column;
+  }
+  .scene {
+    right: 22px;
+  }
+  .tools {
+    right: 2px;
+  }
+  .halves {
+    padding: 0 10px;
+  }
+  .scene .pin {
+    font-size: 10px;
+  }
+}

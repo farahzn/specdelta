@@ -1,16 +1,11 @@
 {
-  "productId": "taycan",
-  "relationship": "Revision study",
-  "conditions": "Updated Performance Battery Plus ~105 kWh. Porsche reports up to 320 kW at 800 V (+50 kW). Exact year and trim pairing unverified.",
-  "verification": "Unverified",
+  "verification": "Reviewed",
+  "relationship": "Generation study",
+  "conditions": "Porsche launch comparison. Family peaks and Turbo S sedan results have separate scopes. Earlier peak DC, sprint and launch output are calculated from stated changes. Capacity rounded as published.",
   "references": [
     {
-      "title": "Porsche · Range and charging",
-      "url": "https://newsroom.porsche.com/en/press-kits/taycan/Die-Reichweite-und-das-Laden.html"
-    },
-    {
-      "title": "Porsche · Drive",
-      "url": "https://newsroom.porsche.com/en/press-kits/taycan/Der-Antrieb.html"
+      "title": "Porsche · 7 Feb 2024",
+      "url": "https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html"
     }
   ]
 }

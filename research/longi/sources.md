@@ -1,7 +1,15 @@
-# longi evidence register
+# 635M vs 660M
 
-Provisional inputs from owner brief, Pass 01. LR7-72HYD-650M at STC. LR8 bin and test conditions unconfirmed. Differences are arithmetic examples only.
+LR7-72HYD-635M vs LR7-72HYD-660M. Same LR7 table at standard test conditions (STC). Electrical bins share one illustrative assembly.
 
-- [LONGi · Hi-MO 9](https://www.longi.com/en/products/modules/hi-mo-9/)
+- [LONGi · LR7-72HYD](https://www.longi.com/en/products/modules/hi-mo-9/)
 
-Only LR7-72HYD-650M Pmax (STC table) and LR7 size and mass (Mechanical Parameters) marked verified. LR7 also comes in other power bins. No chronological relationship inferred.
+- Maximum power · STC · Pmax
+- Open circuit · STC · Voc
+- Short circuit · STC · Isc
+- Voltage at Pmax · STC · Vmp
+- Current at Pmax · STC · Imp
+- Length · Mechanical parameters
+- Width · Mechanical parameters
+
+No rights assumed for manufacturer geometry or illustrations.

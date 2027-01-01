@@ -9,3 +9,9 @@
 - Development tools include Vite, Vitest, ESLint, typescript-eslint and Prettier (MIT), TypeScript and Playwright (Apache-2.0).
 
 The delta mark, procedural models and rendered previews originate in this project. Product names and marks belong to their owners. No manufacturer CAD, illustrations or source documents are bundled. Evidence registers in research identify the factual references and unresolved leads.
+
+## Pass 02 assets
+
+- Vehicle shell (public/shell.glb) generated for SpecDelta by Codex from the original tools/body.py script using Blender 4.3.2 and its bundled glTF exporter. No Blender program code, sample model or purchased geometry is distributed. Blender is a GPL-licensed authoring tool from the Blender Foundation (https://www.blender.org/).
+- Automotive internals, Noctua fan, solar layers and preview images are project-specific geometry and renders produced by Codex in src/models.ts and tests/previews.mjs. They retain Farah Zainab attribution and the repository's existing private-use and redistribution restrictions. No third-party model was modified.
+- GLTFLoader, RoomEnvironment and BufferGeometryUtils are used unmodified from the existing Three.js package (Three.js contributors, https://github.com/mrdoob/three.js). MIT permits modification and redistribution with the license and copyright notice retained in the generated license file. No new runtime package or third-party media was added.

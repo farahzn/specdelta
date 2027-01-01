@@ -1,0 +1,15 @@
+{
+  "verification": "Reviewed",
+  "relationship": "Variant comparison",
+  "conditions": "Noctua NF-A12x15 PWM vs NF-A12x25 PWM. Standard ratings without low-noise adapter. Only bare frame depth is scaled between variants.",
+  "references": [
+    {
+      "title": "NF-A12x15 PWM",
+      "url": "https://noctua.at/en/nf-a12x15-pwm/specification"
+    },
+    {
+      "title": "NF-A12x25 PWM",
+      "url": "https://noctua.at/en/nf-a12x25-pwm/specification"
+    }
+  ]
+}

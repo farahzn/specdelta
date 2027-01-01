@@ -4,6 +4,7 @@ const b = await chromium.launch({
   args: ["--no-sandbox", "--enable-unsafe-swiftshader"],
 });
 const page = await b.newPage();
+page.setDefaultTimeout(120000);
 page.on("pageerror", console.log);
 import { jsPDF } from "jspdf";
 import assert from "node:assert/strict";
@@ -23,14 +24,28 @@ await page.setViewportSize({ width: 1440, height: 900 });
 await page.goto("http://localhost:4173/specdelta/");
 await page.waitForSelector(".thumb");
 await show("entry");
-for (const [i, id] of ["taycan", "charx", "longi"].entries()) {
+for (const [i, id] of ["taycan", "noctua", "longi"].entries()) {
+  const start = Date.now();
   await page.locator(".examples button").nth(i).click();
   await page.waitForSelector("canvas");
+  await page.waitForSelector(".waiting", { state: "hidden" });
+  console.log("ready ms", Date.now() - start);
   await show(id);
+  console.log("through screenshot ms", Date.now() - start);
+  assert.equal((await page.locator(".spec").count()) >= 6, true);
+  assert.equal(
+    await page
+      .getByRole("button", { name: "Overlay", exact: true })
+      .isEnabled(),
+    i === 1,
+  );
+  const visibility = page.locator(".node button[aria-label]").first();
+  await visibility.click();
+  await visibility.click();
   await page.locator("canvas").click();
   await page.waitForSelector(".node.active");
   await click("Restore assembly");
-  await click(i === 2 ? "LR7-72HYD" : i ? "Earlier" : "2023");
+  await click(i === 2 ? "635M" : i ? "A12x15" : "Gen 1");
   await click("Compare");
   await click("Zoom in");
   await click("Zoom out");
@@ -38,8 +53,27 @@ for (const [i, id] of ["taycan", "charx", "longi"].entries()) {
   await click("Expand");
   if (i) {
     await click("Wireframe");
+    await show(id + "-wireframe");
     await click("X-ray");
+    await show(id + "-xray");
     await click("Solid");
+    if (i === 1) {
+      for (const name of [
+        "Side by side",
+        "Reveal",
+        "Overlay",
+        "Changes only",
+      ]) {
+        await click(name);
+        if (name === "Reveal")
+          await page.getByLabel("Reveal divider").fill("38");
+        if (name === "Overlay")
+          await page.getByLabel("Overlay opacity").fill("85");
+        await show(name.replaceAll(" ", "-"));
+      }
+      await click("Model");
+      await click("Reset view");
+    }
   }
   if (!i) {
     await click("Wireframe");
@@ -47,12 +81,16 @@ for (const [i, id] of ["taycan", "charx", "longi"].entries()) {
     await click("X-ray");
     await show("xray");
     await click("Battery Δ");
+    await show("selection");
     await click("Isolate");
     await show("battery");
     await click("Restore assembly");
     await click("Solid");
+    await click("Changes only");
+    await show("changes");
+    await click("Model");
     await click("Export report");
-    const dl = page.waitForEvent("download");
+    const dl = page.waitForEvent("download", { timeout: 150000 });
     await click("Download PDF");
     await (await dl).saveAs("docs/example.pdf");
   }
@@ -60,6 +98,8 @@ for (const [i, id] of ["taycan", "charx", "longi"].entries()) {
   await show(id + "-exploded");
   await page.selectOption("select", "Top");
   await click("Fit");
+  await page.selectOption("select", "Front");
+  await page.selectOption("select", "Side");
   await click("Reset view");
   await home();
 }
@@ -119,6 +159,7 @@ for (const [width, height] of [
   await page.reload();
   await page.locator(".examples button").first().click();
   await page.waitForSelector("canvas");
+  await page.waitForSelector(".waiting", { state: "hidden" });
   await show("size" + width);
   assert(
     await page.evaluate(

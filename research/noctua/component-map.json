@@ -1,0 +1,37 @@
+{
+  "Housing": {
+    "parent": "Frame",
+    "purpose": "Square shroud and mounting ears",
+    "geometry": "Illustrative"
+  },
+  "Mounts": {
+    "parent": "Frame",
+    "purpose": "Corner vibration dampers",
+    "geometry": "Illustrative"
+  },
+  "Stator arms": {
+    "parent": "Frame",
+    "purpose": "Support the motor",
+    "geometry": "Illustrative"
+  },
+  "Rotor": {
+    "parent": "Drive",
+    "purpose": "Swept impeller blades and hub",
+    "geometry": "Illustrative"
+  },
+  "Motor": {
+    "parent": "Drive",
+    "purpose": "Illustrative windings and magnetic circuit",
+    "geometry": "Illustrative"
+  },
+  "Bearing": {
+    "parent": "Drive",
+    "purpose": "Central spindle and bearing races",
+    "geometry": "Illustrative"
+  },
+  "Wiring": {
+    "parent": "Drive",
+    "purpose": "PWM lead and connector",
+    "geometry": "Illustrative"
+  }
+}
