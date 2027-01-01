@@ -1,0 +1,72 @@
+SpecDelta Source-Available License v1.0
+
+Copyright (c) 2027 Farah Zainab. All rights reserved except as expressly granted below.
+
+IMPORTANT: This is a custom source-available license, not an Open Source Initiative-approved open-source license.
+
+1. DEFINITIONS
+
+"Software" means the original SpecDelta source code, documentation, and original visual assets published by the copyright holder under this license, excluding third-party materials.
+
+"Private Use" means use for personal study, evaluation, and experimentation on devices or systems not offered as a publicly accessible service or distribution.
+
+"Commercial Use" means use primarily intended for commercial advantage or monetary compensation, including incorporation into products or services offered to others.
+
+2. PERMITTED ACTIVITIES
+
+Subject to this license, the copyright holder grants a limited, non-exclusive, non-transferable, revocable permission to:
+
+(a) access and inspect the Software's source code;
+(b) download and reproduce the Software for Private Use;
+(c) modify the Software privately for non-commercial learning, testing, and evaluation;
+(d) run private, non-commercial copies for educational and experimental purposes.
+
+All copies and modifications must preserve this license and the original copyright notices. This permission does not convey ownership.
+
+3. ACTIVITIES REQUIRING PRIOR WRITTEN PERMISSION
+
+Except where applicable law or the hosting platform's terms independently require otherwise, you must obtain the copyright holder's prior written permission before:
+
+(a) publicly hosting, deploying, operating, or providing access to an independent instance of the Software;
+(b) distributing, publishing, licensing, or sublicensing copies of the Software or derivative works;
+(c) using the Software commercially;
+(d) incorporating the Software into a product or service offered to third parties;
+(e) rebranding and distributing the Software as an independent product.
+
+4. ATTRIBUTION AND BRANDING
+
+You must retain all copyright notices and attribution to Farah Zainab in any permitted copies and modifications. You must not misrepresent the origin of the Software or claim authorship of the original project.
+
+This license grants no trademark, trade name, brand, or logo rights in "SpecDelta" or associated branding.
+
+5. CONTRIBUTIONS
+
+This license does not itself grant the copyright holder rights to third-party contributions beyond those authorized by their respective contributors. Contributions are subject to separate terms or agreements if accepted.
+
+6. THIRD-PARTY MATERIALS
+
+Third-party dependencies, reference documents, manufacturer specifications, and assets are governed by their own applicable terms. This license does not override those terms or grant rights that the copyright holder does not possess.
+
+7. HOSTING PLATFORM AND MANDATORY RIGHTS
+
+Nothing in this license limits rights that cannot be restricted under applicable law or permissions necessarily granted under the terms of a platform hosting this repository. Where this project is hosted on GitHub, GitHub's applicable Terms of Service govern platform features such as viewing and forking.
+
+8. TERMINATION
+
+Permissions granted under this license terminate automatically if you breach these terms, subject to any rights that applicable law preserves. The copyright holder may grant additional permissions separately in writing.
+
+9. DISCLAIMER
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW. THE COPYRIGHT HOLDER DISCLAIMS LIABILITY TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW.
+
+The Software is not a certified engineering assessment, product approval, or safety decision system. Any technical findings require independent professional verification.
+
+10. CONTACT
+
+Copyright holder: Farah Zainab
+Official project: https://github.com/farahzn/specdelta
+Website: https://www.farahzainab.com/
+
+For permissions beyond this license, contact the copyright holder through the official project channels.
+
+This license is a project-specific draft and has not been independently reviewed by legal counsel.
