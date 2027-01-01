@@ -1,4 +1,4 @@
-# Visual review · Pass 03
+# Visual review · Pass 04
 
 [Entry](screens/entry.png) · [Earlier Taycan](screens/taycan-before.png) · [New Taycan](screens/taycan.png) · [Multiview PDF](example.pdf)
 
@@ -17,3 +17,13 @@
 | NF-A12 | [Rating](screens/noctua-performance.png) | [Next rating](screens/noctua-next.png) |
 
 [Performance highlight](screens/changes.png) · [Phone](screens/performance390.png) · [Frame report](frame-comparison.pdf)
+
+## Pedrollo F
+
+| Inspect | Rendered views |
+|---|---|
+| Common datum | [F 40/160A](screens/pump-small.png) · [F 50/200A](screens/pump.png) · [Equal scale](screens/pump-pair.png) |
+| Drawing dimensions | [Discharge overlay](screens/pump-overlay.png) · [Reveal](screens/pump-reveal.png) · [Shaft](screens/pump-shaft.png) |
+| Construction | [Wireframe](screens/pump-wireframe.png) · [X-ray](screens/pump-x-ray.png) · [Exploded](screens/pump-exploded.png) |
+| Impeller | [Material](screens/pump-material.png) · [Isolated](screens/pump-isolated.png) |
+| Duty point | [Head at 36 m³/h](screens/pump-performance.png) · [Mobile](screens/pump-mobile.png) · [Technical report](pump.pdf) |

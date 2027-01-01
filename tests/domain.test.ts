@@ -44,11 +44,11 @@ it("requires sources for verified values", () => {
     for (const r of p.rows)
       for (const f of [r.before, r.after])
         expect(f?.status).toBe(
-          f?.value == null
+          f?.value == null && !f?.description
             ? "Unknown"
-            : f.source?.method.startsWith("Inverse")
+            : f?.source?.method.startsWith("Inverse")
               ? "Inferred"
-              : f.source
+              : f?.source
                 ? "Verified reference"
                 : "Unverified",
         );
@@ -74,15 +74,21 @@ it("restores only supported presets", () => {
     } as unknown as Storage),
   ).toEqual([preset]);
 });
-it("qualifies three curated cases with supported pairs and distinct sources for derived values", () => {
-  const examples = products.slice(0, 3);
-  expect(examples.map((p) => p.id)).toEqual(["taycan", "noctua", "longi"]);
+it("qualifies four curated cases with supported pairs and distinct sources for derived values", () => {
+  const examples = products.slice(0, 4);
+  expect(examples.map((p) => p.id)).toEqual([
+    "taycan",
+    "noctua",
+    "longi",
+    "pump",
+  ]);
   for (const p of examples) {
     expect(p.rows.length).toBeGreaterThanOrEqual(6);
     expect(p.rows.filter((r) => r.documented).length).toBeGreaterThanOrEqual(3);
     for (const r of p.rows)
       for (const field of [r.before, r.after]) {
-        expect(field?.value).toBeTypeOf("number");
+        if (field?.description) expect(field.kind).toMatch(/Material|Assembly/);
+        else expect(field?.value).toBeTypeOf("number");
         expect(field?.source?.url).toMatch(/^https:/);
         expect(field?.conditions).toBeTruthy();
       }
@@ -133,4 +139,18 @@ it("requires explicit presence evidence and distinguishes non-dimensional edits"
     expect(classify({ ...a, kind }, { ...a, kind, value: 200 }).kind).toBe(
       kind,
     );
+});
+it("recognizes exact F models and separates qualitative evidence", () => {
+  for (const id of ["F 40/160A", "F50/200A"])
+    expect(identify("PEDROLLO " + id).state).toBe("Identified");
+  expect(identify("Pedrollo F 50/200AR").matches).toHaveLength(0);
+  const r = readings("pump");
+  expect(r.filter((x) => x.methods.includes("Overlay"))).toHaveLength(7);
+  expect(r.find((x) => x.component === "Impeller")).toMatchObject({
+    kind: "Material",
+    absolute: null,
+    percentage: null,
+  });
+  expect(r.find((x) => x.component === "Seal")?.kind).toBe("Assembly");
+  expect(r.find((x) => x.id === "pump-head36")?.absolute).toBe(35);
 });

@@ -26,10 +26,11 @@ const field = z.object({
       "Removed",
     ])
     .optional(),
-  geometry: z.literal("Frame depth").optional(),
+  geometry: z.enum(["Frame depth", "Drawing"]).optional(),
   component: z.string(),
   unit: z.string(),
   value: z.number().nullable(),
+  description: z.string().min(1).optional(),
   status,
   conditions: z.string().optional(),
   conflict: z.boolean().optional(),
@@ -61,6 +62,20 @@ export function compare(a?: Field, b?: Field) {
   if (!a) return "Added";
   if (!b) return "Removed";
   if (a.conflict || b.conflict) return "Conflicting evidence";
+  if (a.description || b.description) {
+    if (
+      !a.description ||
+      !b.description ||
+      a.parameter !== b.parameter ||
+      a.conditions !== b.conditions ||
+      a.kind !== b.kind ||
+      !(a.kind === "Material" || a.kind === "Assembly")
+    )
+      return "Not comparable";
+    return a.description === b.description
+      ? "Unchanged"
+      : "Changed · " + a.kind + " differs";
+  }
   if (a.value == null || b.value == null) return "Unknown";
   const x = normalize(a.unit, a.value),
     y = normalize(b.unit, b.value);
@@ -114,7 +129,7 @@ export function classify(a?: Field, b?: Field) {
     kind = result;
   const represented =
     kind === "Geometric" &&
-    a?.geometry === "Frame depth" &&
+    a?.geometry !== undefined &&
     b?.geometry === a.geometry;
   const methods = ["Model"];
   const documented = kind !== "Unchanged" && kind !== "Unverified";
@@ -127,7 +142,7 @@ export function classify(a?: Field, b?: Field) {
       ? "Annotation"
       : ["s", "min", "h"].includes(b!.unit)
         ? "Duration"
-        : ["kWh", "Wh", "kW", "W", "m³/h"].includes(b!.unit)
+        : ["kWh", "Wh", "kW", "W", "m³/h", "m"].includes(b!.unit)
           ? "Bars"
           : b!.unit === "%"
             ? "Percentage"
@@ -267,6 +282,14 @@ export const products = [
     /\blongi\b/i,
   ),
   product(
+    "pump",
+    "Pedrollo F",
+    "Industrial",
+    "Centrifugal · 40/160A vs 50/200A",
+    /\bF\s*(?:40\s*\/\s*160|50\s*\/\s*200)\s*A\b/i,
+    /\bpedrollo\b/i,
+  ),
+  product(
     "charx",
     "Phoenix Contact CHARX",
     "EV charging",
@@ -295,7 +318,11 @@ export function identify(text: string) {
   return { matches, state, proof: evidence.join(" · ") };
 }
 export const format = (f?: Field) =>
-  f?.value == null ? "Unknown" : f.value + " " + f.unit;
+  f?.description
+    ? f.description
+    : f?.value == null
+      ? "Unknown"
+      : f.value + " " + f.unit;
 export type Project = {
   id: string;
   part: string;

@@ -1,3 +1,4 @@
+import { pump } from "./pump";
 import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
 // © 2027 Farah Zainab. Schematic geometry in arbitrary scene units.
 import * as T from "three";
@@ -8,7 +9,7 @@ const black = 0x172333,
   white = 0xcbd6e5,
   blue = 0x2858ba,
   copper = 0xde7739;
-export function build(id: string, body?: T.Group) {
+export function build(id: string, body?: T.Group, variant = 1) {
   const root = new T.Group();
   let group: T.Group;
   function part(name: string, ...offset: Point) {
@@ -74,7 +75,8 @@ export function build(id: string, body?: T.Group) {
       c,
     );
   }
-  if (id === "taycan") {
+  if (id === "pump") pump(root, variant);
+  else if (id === "taycan") {
     part("Chassis", 0, -0.25, 0);
     for (const s of [-1, 1]) {
       line(

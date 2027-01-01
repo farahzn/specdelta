@@ -1,12 +1,21 @@
-# Pass 03 verification
+# Pass 04 verification
 
 Local production preview under /specdelta/ with Linux Chromium using SwiftShader. Node 24 and Vite. No physical laptop or mobile GPU benchmark.
 
-- ESLint and strict TypeScript build passed. 26 Vitest checks passed. These include all featured products and the retained CHARX tree, nonempty geometry, finite bounds, 15 and 25 mm bare housing depths, comparison arithmetic, missing and conflicting fields, source presence, saved presets and recognition.
+- ESLint and strict TypeScript build passed. 30 Vitest checks passed. These include all featured products and the retained CHARX tree, nonempty geometry, finite bounds, 15 and 25 mm bare housing depths, comparison arithmetic, missing and conflicting fields, source presence, saved presets and recognition.
 - Run npm run preview on port 4173 then node tests/check.mjs with /usr/bin/chromium. This regenerates screenshots and both PDFs. The script exercises selection from the canvas and tree, visibility, camera presets, zoom, fit, reset, expanded view, mode switching, dataset switching, isolation, restoration, explosion and adaptive comparison layouts, field navigation and dimension labels. It checks overlay availability and operates both sliders.
-- Browser checks include multiple generated PDFs, extracted text, empty, locked, corrupt, non-PDF, ambiguous and unrelated input, project reload and deletion. No real manufacturer document corpus was used.
+- Browser checks include multiple generated PDFs, extracted text, empty, locked, corrupt, non-PDF, ambiguous and unrelated input, project reload and deletion. The separate pump qualification also used the manufacturer PDF.
 - Inspected [renders](REVIEW.md) at 1440 × 900. Vehicle layouts also checked at 1920 × 1080, 1280 × 720, 1024 × 768 and 390 × 844.
 - Inspected the two-page [battery report](example.pdf) and equal-scale geometry in the three-page [frame report](frame-comparison.pdf). Checked selectable text with pdftotext and rendered previews with pdftoppm. The earlier capacity is 93.4 kWh. The charge interval uses 37 and 18 minutes. Frame depth excludes pads.
 - Unit coverage includes unverified and unchanged fields, explicit addition and removal evidence, material and assembly tags, zero-based duration scaling and unsupported overlay suppression.
 - Vite emitted client directive and bundle size warnings. Software rendering can be slow during shader compilation and PDF capture.
 - Manual coverage remains for assistive technologies, device GPUs, gesture combinations, all report permutations and independent manufacturer validation. No deployment of this branch.
+
+## Pass 04 pump checks
+
+- Use the production preview at /specdelta/ on port 4173. Run `node tests/pump.mjs` to capture both variants, geometric modes, wireframe, X-ray, explosion, material comparison, isolation, shaft, performance, report and phone layout. Keep the same production build running throughout to preserve lazy-loaded asset URLs.
+- Tested the 50 Hz manufacturer sheet separately in Chromium. Extracted model F 40/160A produced a possible match requiring confirmation. The maker logo did not supply text. A synthetic PDF with the manufacturer and model tests explicit identification. Neither route turns uploaded numbers into verified fields.
+- Unit checks cover inlet datum, overall length, delivery height, shaft diameter and base height for both assemblies, exclusion of the AR suffix, available overlays, textual classifications and matched head.
+- Reviewed the rendered [pump PDF](pump.pdf) with Poppler. Four pages cover solid and technical sketch, X-ray and equal-scale pair, the 36 m³/h comparison and 14 readings, then evidence and limitations. Only supported readings carry numerical differences.
+- Reviewed [industrial screenshots](REVIEW.md) and corrected opaque context after wireframe selection. No hardware frame-rate or physical fit validation. The manufacturer document remains outside the repository.
+- The desktop-to-phone test initially found that the inspector covered the controls. After adding responsive panel handling, the same browser sequence reached the mobile performance view at 390 × 844.

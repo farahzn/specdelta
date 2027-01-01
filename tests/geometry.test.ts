@@ -34,3 +34,13 @@ it.each(products)(
     }
   },
 );
+it.each([0, 1])("matches pump drawing datums in variant %i", (i) => {
+  const root = build("pump", undefined, i);
+  const bounds = (name: string) =>
+    new Box3().setFromObject(root.getObjectByName(name)!);
+  expect(bounds("Inlet").max.z / 0.008).toBeCloseTo(0);
+  expect(-bounds("Cooling fan").min.z / 0.008).toBeCloseTo([473, 769][i]);
+  expect(bounds("Discharge").max.y / 0.008).toBeCloseTo([160, 200][i]);
+  expect(-bounds("Feet").min.y / 0.008).toBeCloseTo([132, 160][i]);
+  expect((bounds("Shaft").max.x * 2) / 0.008).toBeCloseTo([24, 32][i]);
+});

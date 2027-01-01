@@ -21,3 +21,7 @@ The LR8 bin and test conditions in Pass 01 were incomplete. The manufacturer's L
 ## Asset feasibility
 
 No supplied commercial mesh or manufacturer CAD came with modification and public redistribution rights. No rights inferred from product imagery. The shell uses original Blender geometry and the remaining parts are constructed locally. The mechanical envelopes guide the visualization only where documented. No product drawing or PDF is bundled.
+
+## Industrial · [Pedrollo F](../research/pump/sources.md)
+
+The English 50 Hz technical sheet supplies 14 paired fields. Seven changed dimensions, one common inlet flange diameter, four performance comparisons, one impeller material and one seal designation. The numbers after the slash in these model names are not used as actual impeller diameters. No manufacturer illustrations are redistributed.
