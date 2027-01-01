@@ -1,0 +1,253 @@
+{
+  "label": "F 50/200A",
+  "fields": [
+    {
+      "id": "pump-length",
+      "component": "Motor",
+      "parameter": "Overall length",
+      "value": 769,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "f · inlet face to rear",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=17",
+        "page": "p. 17 · f · inlet face to rear",
+        "text": "F 50/200A · Overall length 769 mm",
+        "method": "Manufacturer table"
+      },
+      "kind": "Geometric",
+      "geometry": "Drawing"
+    },
+    {
+      "id": "pump-rise",
+      "component": "Discharge",
+      "parameter": "Outlet height",
+      "value": 200,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "h2 · above shaft axis",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=17",
+        "page": "p. 17 · h2 · above shaft axis",
+        "text": "F 50/200A · Outlet height 200 mm",
+        "method": "Manufacturer table"
+      },
+      "kind": "Geometric",
+      "geometry": "Drawing"
+    },
+    {
+      "id": "pump-od",
+      "component": "Discharge",
+      "parameter": "Flange diameter",
+      "value": 165,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "DN40 vs DN50 · D",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=18",
+        "page": "p. 18 · DN40 vs DN50 · D",
+        "text": "F 50/200A · Flange diameter 165 mm",
+        "method": "Manufacturer table"
+      },
+      "kind": "Geometric",
+      "geometry": "Drawing"
+    },
+    {
+      "id": "pump-pcd",
+      "component": "Discharge",
+      "parameter": "Bolt circle",
+      "value": 125,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "DN40 vs DN50 · K",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=18",
+        "page": "p. 18 · DN40 vs DN50 · K",
+        "text": "F 50/200A · Bolt circle 125 mm",
+        "method": "Manufacturer table"
+      },
+      "kind": "Geometric",
+      "geometry": "Drawing"
+    },
+    {
+      "id": "pump-height",
+      "component": "Feet",
+      "parameter": "Shaft height",
+      "value": 160,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "h1 · above base",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=17",
+        "page": "p. 17 · h1 · above base",
+        "text": "F 50/200A · Shaft height 160 mm",
+        "method": "Manufacturer table"
+      },
+      "kind": "Geometric",
+      "geometry": "Drawing"
+    },
+    {
+      "id": "pump-pitch",
+      "component": "Feet",
+      "parameter": "Foot spacing",
+      "value": 212,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "n2 · transverse centres",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=17",
+        "page": "p. 17 · n2 · transverse centres",
+        "text": "F 50/200A · Foot spacing 212 mm",
+        "method": "Manufacturer table"
+      },
+      "kind": "Geometric",
+      "geometry": "Drawing"
+    },
+    {
+      "id": "pump-shaft",
+      "component": "Shaft",
+      "parameter": "Shaft diameter",
+      "value": 32,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "Seal seat · FN-24 vs FN-32 NU",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=16",
+        "page": "p. 16 · Seal seat · FN-24 vs FN-32 NU",
+        "text": "F 50/200A · Shaft diameter 32 mm",
+        "method": "Manufacturer table"
+      },
+      "kind": "Geometric",
+      "geometry": "Drawing"
+    },
+    {
+      "id": "pump-power",
+      "component": "Motor",
+      "parameter": "Motor output",
+      "value": 18.5,
+      "unit": "kW",
+      "status": "Verified reference",
+      "conditions": "P2 · three-phase · 50 Hz",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=8",
+        "page": "p. 8 · P2 · three-phase · 50 Hz",
+        "text": "F 50/200A · Motor output 18.5 kW",
+        "method": "Manufacturer table"
+      },
+      "kind": "Performance"
+    },
+    {
+      "id": "pump-head36",
+      "component": "Volute",
+      "parameter": "Head at 36 m³/h",
+      "value": 61,
+      "unit": "m",
+      "status": "Verified reference",
+      "conditions": "50 Hz · HS = 0 m · 36 m³/h",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=8",
+        "page": "p. 8 · 50 Hz · HS = 0 m · 36 m³/h",
+        "text": "F 50/200A · Head at 36 m³/h 61 m",
+        "method": "Manufacturer table"
+      },
+      "kind": "Performance"
+    },
+    {
+      "id": "pump-head24",
+      "component": "Volute",
+      "parameter": "Head at 24 m³/h",
+      "value": 61,
+      "unit": "m",
+      "status": "Verified reference",
+      "conditions": "50 Hz · HS = 0 m · 24 m³/h",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=8",
+        "page": "p. 8 · 50 Hz · HS = 0 m · 24 m³/h",
+        "text": "F 50/200A · Head at 24 m³/h 61 m",
+        "method": "Manufacturer table"
+      },
+      "kind": "Performance"
+    },
+    {
+      "id": "pump-head48",
+      "component": "Volute",
+      "parameter": "Head at 48 m³/h",
+      "value": 60.5,
+      "unit": "m",
+      "status": "Verified reference",
+      "conditions": "50 Hz · HS = 0 m · 48 m³/h",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=8",
+        "page": "p. 8 · 50 Hz · HS = 0 m · 48 m³/h",
+        "text": "F 50/200A · Head at 48 m³/h 60.5 m",
+        "method": "Manufacturer table"
+      },
+      "kind": "Performance"
+    },
+    {
+      "id": "pump-suction",
+      "component": "Inlet",
+      "parameter": "Inlet flange OD",
+      "value": 185,
+      "unit": "mm",
+      "status": "Verified reference",
+      "conditions": "DN65 · D",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=18",
+        "page": "p. 18 · DN65 · D",
+        "text": "F 50/200A · Inlet flange OD 185 mm",
+        "method": "Manufacturer table"
+      },
+      "kind": "Geometric",
+      "geometry": "Drawing"
+    },
+    {
+      "id": "pump-impeller",
+      "component": "Impeller",
+      "parameter": "Impeller material",
+      "value": null,
+      "description": "Cast iron",
+      "unit": "",
+      "status": "Verified reference",
+      "conditions": "Standard construction",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=16",
+        "page": "p. 16 · Impeller",
+        "text": "Cast iron",
+        "method": "Manufacturer table"
+      },
+      "kind": "Material"
+    },
+    {
+      "id": "pump-seal",
+      "component": "Seal",
+      "parameter": "Seal type",
+      "value": null,
+      "description": "FN-32 NU",
+      "unit": "",
+      "status": "Verified reference",
+      "conditions": "Standard construction",
+      "source": {
+        "title": "Pedrollo F 50/200A",
+        "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf#page=16",
+        "page": "p. 16 · Seal",
+        "text": "FN-32 NU",
+        "method": "Manufacturer table"
+      },
+      "kind": "Assembly"
+    }
+  ]
+}

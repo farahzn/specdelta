@@ -1,8 +1,8 @@
 # specdelta.
 
-**See what changed.** 0.3.0-alpha · Visual engineering change intelligence
+**See what changed.** 0.4.0-alpha · Visual engineering change intelligence
 
-[Entry](docs/screens/entry.png) · [Taycan](docs/screens/taycan.png) · [Noctua](docs/screens/noctua.png) · [Hi-MO 9](docs/screens/longi.png) · [Example PDF](docs/example.pdf)
+[Entry](docs/screens/entry.png) · [Taycan](docs/screens/taycan.png) · [Noctua](docs/screens/noctua.png) · [Hi-MO 9](docs/screens/longi.png) · [Pedrollo F](docs/screens/pump.png) · [Pump PDF](docs/pump.pdf) · [Example PDF](docs/example.pdf)
 
 Open an example or drop text-based PDFs. Confirm a family match to explore its prepared dataset. Each file is evaluated independently. The app extracts text and shows matching terms and snippets. It does not derive a revision, measurements or model from the upload.
 
@@ -11,6 +11,10 @@ Drag to orbit, right-drag to pan and scroll to zoom. Pick parts in the model or 
 All geometry is illustrative. Differences describe the supplied numbers only. See [research](research) and [implementation status](docs/IMPLEMENTATION_STATUS.md) before interpreting them. Documents are processed in browser memory. One local preset per family stores selection, mode and comparison tab. Return home and use the trash button to delete it. Reports may contain the uploaded filename.
 
 Use the arrows above the model to step through documented differences. The star marks the recommended view. Performance links a rating to its assembly and sources. Changes only highlights one field at a time. Noctua also offers equal-scale side-by-side views, a draggable reveal and an overlay for bare frame depth. Review the [qualification notes](docs/QUALIFICATION.md) and [visual comparisons](docs/REVIEW.md).
+
+## Industrial machinery
+
+Compare Pedrollo F 40/160A and F 50/200A at 50 Hz. Select Overall length to see the shared datum, Shaft for the seal seat, or Impeller for the material. The performance view compares head only at matching flow rates. [Qualification and manufacturer data](research/pump/sources.md) · [Visual review](docs/REVIEW.md).
 
 ## Run locally
 
@@ -34,7 +38,13 @@ Open /specdelta/ on the printed server URL. Stop each foreground server with Ctr
 
 ## Authorship and license
 
-**Created by Farah Zainab.** Copyright © 2027 Farah Zainab.
+**Created, designed and developed by Farah Zainab.**
+
+AI-assisted software implementation using OpenAI Codex.
+
+Copyright © 2027 Farah Zainab, subject to applicable third-party rights.
+
+[Contribution record](CONTRIBUTIONS.md) covers product strategy, research, interaction design, architecture decisions, implementation direction, development, review and testing.
 
 The repository is **publicly viewable, but not open source in the OSI sense**. It is distributed under the custom **SpecDelta Source-Available License v1.0** in [LICENSE](./LICENSE).
 

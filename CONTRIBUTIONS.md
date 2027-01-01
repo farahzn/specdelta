@@ -1,0 +1,22 @@
+# SpecDelta contribution record
+
+Created, designed and developed by Farah Zainab.
+
+AI-assisted software implementation using OpenAI Codex.
+
+Copyright © 2027 Farah Zainab, subject to applicable third-party rights.
+
+## Human contributions
+
+Farah Zainab defined the product strategy and research priorities, the model-first interaction design, the architectural requirement for shared evidence-driven comparison and local processing, and the implementation and release criteria. Her testing feedback included reporting the GitHub Pages 404 with screenshots. She directed development through successive briefs and approved the first three releases. Her code review role includes deciding whether changes proceed to main. Approval alone does not establish a line-by-line code review or execution of the automated suite.
+
+## Development record
+
+| Pass | Farah Zainab | OpenAI Codex assistance |
+|---|---|---|
+| [01](https://github.com/farahzn/specdelta/pull/1) | Defined the prototype, product boundaries and deployment goal. Reported the publishing failure. | Implemented the browser workspace, PDF matching, initial models, reports and deployment checks. |
+| [02](https://github.com/farahzn/specdelta/pull/2) | Directed visual fidelity and engineering anatomy improvements. Reviewed the delivery for release. | Built selectable assemblies, vehicle surfaces, comparative views and visual checks. |
+| [03](https://github.com/farahzn/specdelta/pull/3) | Specified classification, mode selection, source precision, neutral terminology and acceptance tests. Approved release. | Audited sources, implemented adaptive comparisons, annotations and PDF changes, ran regressions and researched candidates. |
+| 04 | Selected industrial machinery as the final category. Defined pump qualification, internal component requirements, architecture reuse, attribution and review gates. | Compared datasheets, authored the procedural pump and data files, integrated the fourth example, extended tests and prepared the review materials. |
+
+Use Git history for commit authorship. Product direction, implementation, review and release are distinct contributions. No manufacturer endorsement or transfer of third-party rights is implied. See [license](LICENSE) and [third-party notices](THIRD_PARTY_NOTICES.md).

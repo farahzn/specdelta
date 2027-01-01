@@ -1,0 +1,72 @@
+{
+  "Volute": {
+    "parent": "Hydraulics",
+    "purpose": "Cast iron body · head measured across pump",
+    "geometry": "Illustrative"
+  },
+  "Inlet": {
+    "parent": "Hydraulics",
+    "purpose": "DN65 suction · shared face datum",
+    "geometry": "Illustrative"
+  },
+  "Discharge": {
+    "parent": "Hydraulics",
+    "purpose": "Outlet flange and vertical delivery neck",
+    "geometry": "Illustrative"
+  },
+  "Impeller": {
+    "parent": "Hydraulics",
+    "purpose": "Stainless steel vs cast iron · vane profile illustrative",
+    "geometry": "Illustrative"
+  },
+  "Shaft": {
+    "parent": "Rotating assembly",
+    "purpose": "AISI 431 · diameter at seal only",
+    "geometry": "Illustrative"
+  },
+  "Seal": {
+    "parent": "Rotating assembly",
+    "purpose": "FN-24 vs FN-32 NU · illustrative spring and faces",
+    "geometry": "Illustrative"
+  },
+  "Bearings": {
+    "parent": "Rotating assembly",
+    "purpose": "Illustrative ball races and retainers",
+    "geometry": "Illustrative"
+  },
+  "Bracket": {
+    "parent": "Rotating assembly",
+    "purpose": "Cast iron motor bracket",
+    "geometry": "Illustrative"
+  },
+  "Motor": {
+    "parent": "Drive",
+    "purpose": "Three-phase IE3 · length measured across entire pump",
+    "geometry": "Illustrative"
+  },
+  "Windings": {
+    "parent": "Drive",
+    "purpose": "Illustrative stator and copper end turns",
+    "geometry": "Illustrative"
+  },
+  "Rotor core": {
+    "parent": "Drive",
+    "purpose": "Illustrative laminated rotor",
+    "geometry": "Illustrative"
+  },
+  "Terminal box": {
+    "parent": "Drive",
+    "purpose": "Illustrative electrical connections",
+    "geometry": "Illustrative"
+  },
+  "Cooling fan": {
+    "parent": "Drive",
+    "purpose": "Illustrative rear ventilation",
+    "geometry": "Illustrative"
+  },
+  "Feet": {
+    "parent": "Drive",
+    "purpose": "Base datum and transverse mounting pitch",
+    "geometry": "Illustrative"
+  }
+}

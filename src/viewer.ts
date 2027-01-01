@@ -51,6 +51,17 @@ export async function create(
   const rim = new T.DirectionalLight(0xe4efff, 1.27);
   rim.position.set(4, 3, -6);
   const root = build(id, body);
+  const drawing = products
+    .find((product) => product.id === id)
+    ?.rows.some((row) => row.geometry === "Drawing" && row.documented);
+  const originals = drawing ? [...build(id, body, 0).children] : [];
+  if (drawing) {
+    for (const g of root.children) g.userData.variant = 1;
+    for (const g of originals) {
+      g.userData.variant = 0;
+      root.add(g);
+    }
+  }
   const pmrem = new T.PMREMGenerator(renderer);
   const studio = new RoomEnvironment();
   const env = pmrem.fromScene(studio, 0.04, 0.1, 100, { size: 64 });
@@ -75,10 +86,34 @@ export async function create(
   const depth = products
     .find((product) => product.id === id)
     ?.rows.find((row) => row.geometryStatus === "Documented dimension");
-  const frame = depth ? root.getObjectByName(depth.component) : undefined;
+  const frame =
+    depth?.geometry === "Frame depth"
+      ? root.getObjectByName(depth.component)
+      : undefined;
   const thin = depth?.before?.value ?? 0,
     thick = depth?.after?.value ?? 1;
   const overlay = new T.Group();
+  if (drawing) {
+    for (const g of originals) {
+      for (const m of g.children as T.Mesh[]) {
+        const edge = new T.LineSegments(
+          new T.EdgesGeometry(m.geometry, 26),
+          new T.LineBasicMaterial({
+            color: 0xe2621e,
+            transparent: true,
+            depthTest: false,
+          }),
+        );
+        edge.name = g.name;
+        edge.scale.copy(g.scale);
+        edge.userData.base = m.position.clone().multiply(g.scale);
+        edge.quaternion.copy(m.quaternion);
+        edge.renderOrder = 5;
+        overlay.add(edge);
+      }
+    }
+    root.add(overlay);
+  }
   if (frame) {
     for (const m of frame.children as T.Mesh[]) {
       const edge = new T.LineSegments(
@@ -147,6 +182,14 @@ export async function create(
   };
   const split = () => state.layout === "Side by side";
   const version = (i: number) => {
+    if (drawing)
+      for (const g of root.children)
+        if (g !== overlay)
+          g.visible =
+            g.userData.variant === (i === 0 ? 0 : 1) &&
+            (state.solo
+              ? g.name === state.part
+              : !state.hidden.includes(g.name));
     if (frame) frame.scale.z = i === 0 ? thin / thick : 1;
   };
   const draw = () => {
@@ -157,14 +200,23 @@ export async function create(
       pair = split() || reveal;
     const width = split() ? w / 2 : w;
     const cut = Math.round(w * (split() ? 0.5 : (state.amount ?? 50) / 100));
-    overlay.visible = state.layout === "Overlay" && !!frame?.visible;
+    overlay.visible =
+      state.layout === "Overlay" && (drawing || !!frame?.visible);
     overlay.position.copy(frame?.position ?? new T.Vector3());
     if (overlay.visible)
       for (const edge of overlay.children as T.LineSegments<
         T.BufferGeometry,
         T.LineBasicMaterial
-      >[])
+      >[]) {
+        if (drawing) {
+          const group = originals.find((g) => g.name === edge.name)!;
+          edge.visible =
+            (!state.part || edge.name === state.part) &&
+            !state.hidden.includes(edge.name);
+          edge.position.copy(group.position).add(edge.userData.base);
+        }
         edge.material.opacity = (state.amount ?? 50) / 100;
+      }
     shade.visible =
       !state.solo &&
       !state.explode &&
@@ -180,7 +232,9 @@ export async function create(
       renderer.render(scene, camera);
     }
     renderer.setScissorTest(false);
-    const target = state.part ? root.getObjectByName(state.part) : undefined;
+    const target = state.part
+      ? root.children.find((g) => g.visible && g.name === state.part)
+      : undefined;
     pin.hidden = !state.note || !target?.visible || pair;
     if (!pin.hidden && target) {
       const center = new T.Box3()
@@ -237,6 +291,15 @@ export async function create(
           !["Side by side", "Reveal", "Overlay"].includes(next.layout ?? ""),
         wire = next.mode === "Wireframe";
       const exterior = [
+        "Windings",
+        "Feet",
+        "Volute",
+        "Inlet",
+        "Discharge",
+        "Bracket",
+        "Motor",
+        "Cooling fan",
+        "Terminal box",
         "Body shell",
         "Doors",
         "Cabin",
@@ -260,7 +323,8 @@ export async function create(
         : "#215be2";
       const ghost =
         !selected &&
-        (!["Side by side", "Reveal", "Overlay"].includes(next.layout ?? "") &&
+        (((drawing && next.part === "Shaft") ||
+          !["Side by side", "Reveal", "Overlay"].includes(next.layout ?? "")) &&
         next.part
           ? true
           : next.mode === "X-ray" && exterior);
@@ -295,6 +359,7 @@ export async function create(
             ? 0.125
             : 1;
       if (removed) mat.opacity = 0.085;
+      if (mat.transparent !== mat.opacity < 1) mat.needsUpdate = true;
       mat.transparent = mat.opacity < 1;
       mat.depthWrite = mat.opacity === 1;
       mat.color.copy(m.userData.base);
@@ -332,7 +397,7 @@ export async function create(
     else invalidate();
   }
   function fit() {
-    version(1);
+    version(state.revision ?? 1);
     const bounds = new T.Box3();
     root.updateMatrixWorld(true);
     for (const g of root.children)
@@ -371,7 +436,9 @@ export async function create(
     const front = id === "taycan" ? [-1, 0, 0] : [0, 0, 1];
     const dir =
       label === "Depth"
-        ? [1, 0.16, 0.265]
+        ? drawing
+          ? [1, 0.38, 0.53]
+          : [1, 0.16, 0.265]
         : label === "Front"
           ? front
           : label === "Side"
@@ -380,13 +447,15 @@ export async function create(
               : [1, 0, 0]
             : label === "Top"
               ? [0, 1, 0.0001]
-              : id === "noctua"
-                ? [0.86, 0.42, 1]
-                : id === "charx"
-                  ? [0.57, 0.42, 1]
-                  : id === "longi"
-                    ? [-0.52, 1.12, 1]
-                    : [-0.885, 0.35, 1];
+              : drawing
+                ? [1.32, 0.62, 1]
+                : id === "noctua"
+                  ? [0.86, 0.42, 1]
+                  : id === "charx"
+                    ? [0.57, 0.42, 1]
+                    : id === "longi"
+                      ? [-0.52, 1.12, 1]
+                      : [-0.885, 0.35, 1];
     camera.position.set(dir[0], dir[1], dir[2]);
     controls.target.set(0, 0, 0);
     controls.update();

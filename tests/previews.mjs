@@ -6,7 +6,7 @@ const b = await chromium.launch({
 const page = await b.newPage();
 page.on("pageerror", console.log);
 await page.goto("http://localhost:5173/specdelta/");
-for (const id of ["taycan", "noctua", "longi"]) {
+for (const id of ["taycan", "noctua", "longi", "pump"]) {
   const data = await page.evaluate(async (id) => {
     const { create } = await import("/specdelta/src/viewer.ts");
     const host = document.createElement("div");

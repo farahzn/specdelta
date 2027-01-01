@@ -116,7 +116,7 @@ function App() {
   }
   const p = products.find((x) => x.id === project?.id);
   const context = doc
-    ? "Upload · " + doc.name + " · revision unknown"
+    ? "Upload · " + doc.name + " · prepared reference · revision unknown"
     : "Example · " + p?.relationship;
   return (
     <>
@@ -227,19 +227,21 @@ function App() {
           </div>
           <h2>Example projects</h2>
           <div className="examples">
-            {products.slice(0, 3).map((m) => (
-              <button key={m.id} onClick={() => open(initial(m))}>
-                <div className="thumb">
-                  <label>{m.category}</label>
-                  <img alt="" src={path + m.id + ".webp"} />
-                </div>
-                <div className="caption">
-                  <ArrowUpRight />
-                  <strong>{m.name}</strong>
-                  <small>{m.subtitle}</small>
-                </div>
-              </button>
-            ))}
+            {products
+              .filter((m) => m.id !== "charx")
+              .map((m) => (
+                <button key={m.id} onClick={() => open(initial(m))}>
+                  <div className="thumb">
+                    <label>{m.category}</label>
+                    <img alt="" src={path + m.id + ".webp"} />
+                  </div>
+                  <div className="caption">
+                    <ArrowUpRight />
+                    <strong>{m.name}</strong>
+                    <small>{m.subtitle}</small>
+                  </div>
+                </button>
+              ))}
           </div>
           {saved.length > 0 && (
             <>
@@ -268,7 +270,7 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.3.0-alpha</h2>
+          <h2>specdelta. / 0.4.0-alpha</h2>
           <p>
             Explore technical changes visually. Drag to orbit, right-drag to pan
             and scroll to zoom. Select a part in the model or structure.
@@ -283,7 +285,10 @@ function App() {
             One display preset per product is saved locally. Delete it under
             Recent projects. Documents are never saved by this app.
           </p>
-          © 2027 Farah Zainab ·{" "}
+          <p>Created, designed and developed by Farah Zainab.</p>
+          <p>AI-assisted software implementation using OpenAI Codex.</p>
+          Copyright © 2027 Farah Zainab, subject to applicable third-party
+          rights.{" "}
           <a href="https://github.com/farahzn/specdelta/blob/main/LICENSE">
             Source-Available License
           </a>
@@ -384,6 +389,21 @@ function Workspace({
     [right, R] = useState(innerWidth > 760),
     [full, F] = useState(false),
     [failed, fail] = useState(false);
+  useEffect(() => {
+    // Close desktop panels before they can cover the mobile controls.
+    const compact = matchMedia("(max-width: 1000px)");
+    const phone = matchMedia("(max-width: 760px)");
+    function adjust() {
+      L(!compact.matches);
+      R(!phone.matches);
+    }
+    compact.addEventListener("change", adjust);
+    phone.addEventListener("change", adjust);
+    return () => {
+      compact.removeEventListener("change", adjust);
+      phone.removeEventListener("change", adjust);
+    };
+  }, []);
   const host = useRef<HTMLDivElement>(null);
   type Row = Product["rows"][number];
   const [comparison, layoutTo] = useState("Model"),
@@ -785,7 +805,8 @@ function Workspace({
         )}
         {layout === "Overlay" && (
           <label className="opacity">
-            {format(depth?.before)} → {format(depth?.after)} · {depth?.change}
+            {format(metric?.before)} → {format(metric?.after)} ·{" "}
+            {metric?.change}
             <input
               type="range"
               aria-label="Overlay opacity"
@@ -917,7 +938,9 @@ function Workspace({
               </div>
               <small>
                 {depth
-                  ? "Frame depth is scaled. Other differences are performance ratings."
+                  ? depth.geometry === "Drawing"
+                    ? "Equal scale · inlet datum. Only listed dimensions are verified. Internal shapes are illustrative."
+                    : "Frame depth is scaled. Other differences are performance ratings."
                   : performance
                     ? "No geometric differences are documented in the available specifications. Explore the performance comparison instead."
                     : "Legacy reference · depth unverified"}
@@ -939,6 +962,8 @@ function Workspace({
               <b>{r.parameter}</b>
               <small>
                 {r.kind} · {r.conditions ?? r.component}
+                {r.geometry === "Drawing" &&
+                  " · " + r.source?.page.split(" · ")[0]}
               </small>
               <div>
                 {[r.before, r.after].map((f, i) =>
@@ -965,12 +990,17 @@ function Workspace({
               )}
             </button>
           ))}
-          {!rows.length && <p>No reference values available.</p>}
+          {!rows.length && (
+            <p>
+              Illustrative assembly · see the evidence register for documented
+              construction.
+            </p>
+          )}
           <h3>Evidence</h3>
           <p>{p.conditions}</p>
           <small>
-            Reference data · Geometry illustrative. A match does not establish a
-            document revision.
+            Prepared reference data · Geometry illustrative. A match does not
+            establish a document revision.
           </small>
           {p.references.map((ref) => (
             <a key={ref.url} href={ref.url} target="_blank" rel="noreferrer">

@@ -19,3 +19,7 @@ One WebGL renderer uses two viewport passes for side-by-side and scissor regions
 The product ID and field ID identify a reading pair. The domain classifier checks evidence, compatible units, conditions and explicit kinds before recommending a view. Only a represented dimension enables geometric controls. For the fan, the authored frame uses 30 mm per scene unit and a shared front plane. The viewer scales its depth by the reference ratio. A missing reading alone cannot document a component removal.
 
 The navigator, annotations, inspector and report share the selected field. Bars divide each normalized reading by the larger value and start at zero. Duration represents elapsed time across the stated interval. Voltage and current use direct readouts. Acoustic levels omit relative percentages. The first reading supplies the percentage denominator independently of which value a user may prefer.
+
+## Dimensioned assemblies
+
+The pump builder reads dimensions from the same fields as the inspector. Both groups use 0.008 scene units per millimetre. The common viewer selects the visible variant for each render pass and pick, with one camera for both halves. Overlay projects edges of the first component onto the second. The fan retains its simpler single-axis transform. Textual material and assembly values use descriptions with no numeric delta. The PDF, navigator and inspector share the same formatting and evidence.

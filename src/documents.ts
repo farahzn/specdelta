@@ -38,7 +38,7 @@ export async function read(
           .join(" ");
         pages.push(text);
         for (const hit of text.matchAll(
-          /.{0,20}(?:\b20\d\d\b|\d+(?:[.,]\d+)?\s*(?:kWh|kW|W\b|mm|%)|battery|actuator|cells).{0,18}/gi,
+          /.{0,20}(?:\b20\d\d\b|\d+(?:[.,]\d+)?\s*(?:kWh|kW|W\b|mm|%)|battery|actuator|cells|\bF\s*(?:40\s*\/\s*160|50\s*\/\s*200)\s*A\b).{0,18}/gi,
         )) {
           if (snippets.length < 6) snippets.push("p. " + i + " · " + hit[0]);
         }
@@ -131,7 +131,7 @@ export async function report(
     );
     y += 12;
     if (mode === "Geometry")
-      line(p.labels.join("   /   ") + " · bare frame depth, equal scale", 10);
+      line(p.labels.join("   /   ") + " · equal scale", 10);
     else if (delta && comparison)
       line(
         delta.component +
@@ -205,7 +205,10 @@ export async function report(
             " / " +
             r.after?.status +
             " · " +
-            r.before.source.page,
+            r.before.source.page +
+            (r.after?.source?.page !== r.before.source.page
+              ? " / " + r.after?.source?.page
+              : ""),
           9,
         );
   line(p.conditions);

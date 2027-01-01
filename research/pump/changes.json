@@ -1,0 +1,11 @@
+{
+  "verification": "Reviewed",
+  "relationship": "Variant comparison",
+  "conditions": "Pedrollo F · 50 Hz · three-phase. Head at HS = 0 m. FN-24 vs FN-32 NU seals. Stainless steel vs cast iron impeller. Internal shapes illustrative.",
+  "references": [
+    {
+      "title": "Pedrollo F · pp. 5, 8, 16–18",
+      "url": "https://www.pedrollo.com/wp-content/uploads/schede-tecniche/EN/F_EN-datasheet_50Hz.pdf"
+    }
+  ]
+}
