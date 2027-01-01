@@ -56,6 +56,13 @@ const field = z.object({
 const version = z.object({ label: z.string(), fields: z.array(field) });
 export type Field = z.infer<typeof field>;
 const units: Record<string, [string, number]> = {
+  mA: ["A", 0.001],
+  mV: ["V", 0.001],
+  mW: ["W", 0.001],
+  kPa: ["Pa", 1000],
+  kHz: ["Hz", 1000],
+  MHz: ["Hz", 1000000],
+  kg: ["g", 1000],
   kW: ["W", 1000],
   kWh: ["Wh", 1000],
   m: ["mm", 1000],
@@ -65,11 +72,13 @@ export function normalize(unit: string, value: number) {
   const [base, k] = units[unit] ?? [unit, 1];
   return { unit: base, value: value * k };
 }
-const round = (v: number) => Number(v.toFixed(2));
+const round = (v: number) => Number(v.toFixed(Math.abs(v) < 1 ? 6 : 2));
 export function compare(a?: Field, b?: Field) {
   if (!a && !b) return "Unknown";
   if (!a) return "Added";
   if (!b) return "Removed";
+  if (a.source?.method === "Local OCR" || b.source?.method === "Local OCR")
+    return "Not comparable";
   if (a.conflict || b.conflict) return "Conflicting evidence";
   if (
     a.component !== b.component ||
@@ -108,7 +117,7 @@ export function compare(a?: Field, b?: Field) {
     signed(diff / normalize(b.unit, 1).value) +
     " " +
     (b.unit === "%" ? "pp" : b.unit) +
-    (x.value > 0 && b.unit !== "dB(A)"
+    (x.value > 0 && !/^db/i.test(b.unit)
       ? " (" + signed((diff / x.value) * 100) + "%)"
       : "")
   );
@@ -194,7 +203,7 @@ export function classify(a?: Field, b?: Field) {
           : "Model",
     absolute: diff === null ? null : round(diff / normalize(b!.unit, 1).value),
     percentage:
-      diff !== null && x !== null && x > 0 && b?.unit !== "dB(A)"
+      diff !== null && x !== null && x > 0 && !/^db/i.test(b?.unit ?? "")
         ? round((diff / x) * 100)
         : null,
     scale: [x ?? 0, y ?? 0].map(

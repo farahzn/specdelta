@@ -429,7 +429,7 @@ footer {
   padding: 9px;
   pointer-events: auto;
 }
-select {
+.lower select {
   position: absolute;
   inset: 0;
   opacity: 0;
@@ -1006,4 +1006,139 @@ button:disabled {
 }
 .spec:has(+ .citations) {
   padding-bottom: 6px;
+}
+.drop .richer {
+  max-width: 510px;
+  text-align: center;
+  font-size: 12px;
+  line-height: 1.55;
+}
+.nativeCenter,
+.paper {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  min-width: 0;
+  min-height: 0;
+  flex: 1;
+  background: var(--surface);
+  padding: 14px;
+  gap: 12px;
+}
+.nativeCenter > small {
+  align-self: center;
+}
+.nativeTabs,
+.paperTools,
+.papers {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.papers {
+  flex: 1;
+  align-items: stretch;
+  min-height: 0;
+}
+.paper {
+  padding: 0 6px;
+}
+.paper select {
+  border: 1px solid var(--border);
+  background: white;
+  border-radius: 6px;
+  padding: 8px;
+  max-width: 100%;
+  color: var(--ink);
+}
+.paperFrame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex: 1;
+  cursor: grab;
+  touch-action: none;
+}
+.paperFrame canvas {
+  max-width: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  box-shadow: 0 3px 14px #102d521c;
+  pointer-events: none;
+}
+.native aside > button {
+  text-align: left;
+  justify-content: flex-start;
+  width: 100%;
+  overflow-wrap: anywhere;
+}
+.native .spec code {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.native .spec > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(103px, 100%), 1fr));
+  gap: 8px;
+}
+.native .spec small {
+  display: block;
+  margin: 4px 0;
+}
+.native .spec b {
+  text-transform: capitalize;
+}
+.native .spec {
+  border-bottom: 1px solid var(--border);
+}
+.readings {
+  background: white;
+  flex: 1;
+  overflow: auto;
+  padding: 20px 6%;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+.native .gauge {
+  height: 5px;
+  border-radius: 2px;
+  background: #8394ac;
+}
+.native .gauge:last-child {
+  background: var(--accent);
+}
+@media (min-width: 1001px) {
+  .nativeTabs button[aria-label] {
+    display: none;
+  }
+}
+@media (max-width: 1000px) {
+  .native aside {
+    display: none;
+    top: 56px;
+  }
+  .native.leftOpen aside:first-child,
+  .native.rightOpen .inspector {
+    display: block;
+  }
+}
+@media (max-width: 760px) {
+  .papers {
+    flex-direction: column;
+  }
+  .nativeCenter {
+    padding: 6px;
+  }
+  .nativeTabs {
+    gap: 0;
+  }
+  header:has(.picker) {
+    gap: 2px;
+    padding: 3px;
+  }
+  header:has(.picker) button {
+    padding: 6px;
+  }
 }

@@ -15,3 +15,9 @@ The delta mark, procedural models and rendered previews originate in this projec
 - Vehicle shell (public/shell.glb) generated for SpecDelta by Codex from the original tools/body.py script using Blender 4.3.2 and its bundled glTF exporter. No Blender program code, sample model or purchased geometry is distributed. Blender is a GPL-licensed authoring tool from the Blender Foundation (https://www.blender.org/).
 - Automotive internals, Noctua fan, solar layers and preview images are project-specific geometry and renders produced by Codex in src/models.ts and tests/previews.mjs. They retain Farah Zainab attribution and the repository's existing private-use and redistribution restrictions. No third-party model was modified.
 - GLTFLoader, RoomEnvironment and BufferGeometryUtils are used unmodified from the existing Three.js package (Three.js contributors, https://github.com/mrdoob/three.js). MIT permits modification and redistribution with the license and copyright notice retained in the generated license file. No new runtime package or third-party media was added.
+
+## Pass 06 local text recognition
+
+- [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 6.1.2 are Apache-2.0. The worker, original bundled worker notices, LSTM core and license files are copied without edits into the generated ocr directory.
+- [@tesseract.js-data/eng](https://www.npmjs.com/package/@tesseract.js-data/eng) 1.0.0 lists MIT for the package. Only the decompressed 4.0.0_best_int English language data is shipped. The [Tesseract language data](https://github.com/tesseract-ocr/tessdata_fast) is Apache-2.0. The Apache license is included in the generated distribution.
+- No new third-party product graphics, CAD files or datasheets are included. Page views and exports render documents supplied by the user. Original document rights remain with their holders.

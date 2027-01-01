@@ -32,3 +32,9 @@ Farah Zainab requested release acceptance with both short and detailed Noctua sp
 ## Pass 05.1 · Mixed document formats
 
 Farah Zainab reported the production failure, supplied the original acceptance pair, identified the relevant tables and measurement conditions, and specified the expected readings and semantic constraints. Codex reproduced the conflicting frame depths and missing performance fields, revised the column and comparison logic, and implemented field, browser and report checks. The manufacturer PDFs remain private.
+
+## Pass 06 · Manufacturer-independent document analysis
+
+Farah Zainab defined the Identify, Understand and Compare workflow, reported the unfamiliar fan failure, provided the Delta validation source, set the visualization priority and specified privacy, design, testing and release requirements. She reserved release approval.
+
+OpenAI Codex audited the earlier import and visualization code, reproduced the empty Delta recognition result, investigated PDF vector paths and local OCR, implemented the generic extraction, original-page workspace, progressive imports and reports, and prepared validation, limitations and review materials. Automated test execution and generated implementation are attributed to Codex. The records do not imply that Farah executed those tests or authored the generated code manually.

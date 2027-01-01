@@ -1,3 +1,5 @@
+import { inspectPage } from "./pages";
+import type { Sheet } from "./open";
 // © 2027 Farah Zainab
 import { analyze, type Cell, type RecordSet } from "./intelligence";
 import { identify, format, type Product } from "./domain";
@@ -32,10 +34,13 @@ export async function read(
     try {
       const pdf = await task.promise;
       const pages: Cell[][] = [];
+      const sheets: Sheet[] = [];
       for (let i = 1; i <= pdf.numPages; i++) {
         progress({ message: "Reading page " + i + " of " + pdf.numPages });
         const page = await pdf.getPage(i);
-        const content = await page.getTextContent();
+        const content = await page
+          .getTextContent()
+          .catch(() => ({ items: [] }));
         pages.push(
           content.items.flatMap((t) =>
             "str" in t && t.str.trim()
@@ -50,6 +55,22 @@ export async function read(
               : [],
           ),
         );
+        if (i <= 24) {
+          progress({ message: "Finding visual evidence · page " + i });
+          try {
+            sheets.push(await inspectPage(page, pages[i - 1], file.name, url));
+          } catch {
+            /* Text remains usable. */
+          }
+        }
+        if (sheets.length < i)
+          sheets.push({
+            file: file.name,
+            url,
+            page: i,
+            label: "Source page",
+            score: 0,
+          });
         page.cleanup();
       }
       progress({ message: "Matching model labels and table columns…" });
@@ -58,7 +79,60 @@ export async function read(
         .map((c) => c.text)
         .join(" ");
       const result = identify(text);
-      const records = analyze(pages, file.name, url);
+      let records = analyze(pages, file.name, url);
+      const target = sheets.find((s) => s.ocr);
+      let issue = "";
+      if (target && !records.some((r) => r.asset)) {
+        progress({
+          message: "Reading outlined text locally · page " + target.page,
+        });
+        try {
+          const o = await (await import("./recognize")).recognizer();
+          try {
+            const words = await o.scan(await pdf.getPage(target.page));
+            pages[target.page - 1] = words;
+            records = analyze(pages, file.name, url);
+            issue =
+              "Local OCR on p. " +
+              target.page +
+              " only. Check readings against the original. Other outlined pages are visual evidence.";
+          } finally {
+            await o.close();
+          }
+        } catch {
+          issue = "OCR unavailable. Inspect the original pages.";
+        }
+      }
+      progress({ message: "Preparing workspace…" });
+      if (
+        !records.length &&
+        sheets.some((s) => s.score > 0) &&
+        (!text ||
+          /schematic|diagram|drawing|datasheet|technical specification/i.test(
+            text,
+          ))
+      ) {
+        records = [
+          {
+            file: file.name,
+            url,
+            asset: "",
+            model: "Unidentified product",
+            maker: "",
+            category: "",
+            family: "",
+            type: "Visual document",
+            version: "",
+            fields: [],
+            ambiguities: ["No reliable readings. Inspect the original pages."],
+          },
+        ];
+      }
+      for (const r of records) {
+        r.sheets = sheets;
+        if (issue) r.ambiguities.push(issue);
+      }
+
       progress({
         result,
         records,
@@ -67,12 +141,12 @@ export async function read(
               .map((r) => r.model + " · " + r.fields.length + " readings")
               .join(" / ")
           : !text
-            ? "No readable text · OCR unavailable"
+            ? "No readable text or usable visual evidence"
             : result.matches.length > 1
               ? "Multiple possible matches"
               : result.matches.length
                 ? "Family only · exact model or readings uncertain"
-                : "Unsupported product",
+                : "No clear technical evidence. Try a specification or drawing.",
       });
     } finally {
       await task.destroy();
@@ -94,6 +168,8 @@ export async function report(
   comparison: boolean,
   evidence: boolean,
   activeField?: string,
+  native: { label: string; image: string }[] = [],
+  details: string[] = [],
 ) {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ compress: true, unit: "pt", format: "a4" });
@@ -132,6 +208,22 @@ export async function report(
       p.relationship,
   );
   line(context.slice(0, 160));
+  for (const item of native) {
+    const { width, height } = pdf.getImageProperties(item.image);
+    const scale = Math.min(510 / width, 560 / height);
+    room(height * scale + 62);
+    line("Original document · " + item.label, 10, true);
+    pdf.addImage(
+      item.image,
+      "JPEG",
+      (595 - width * scale) / 2,
+      y,
+      width * scale,
+      height * scale,
+    );
+    y += height * scale + 20;
+  }
+  for (const detail of details) line(detail, 9);
   const upload = !p.url;
   const rows = p.rows.filter(
     (r) =>
@@ -275,14 +367,17 @@ export async function report(
           10,
           true,
         );
-        line(src.title + " / " + src.page + " · " + src.text.replaceAll("₂", "2"), 9);
+        line(
+          src.title + " / " + src.page + " · " + src.text.replaceAll("₂", "2"),
+          9,
+        );
       }
     }
     line(p.conditions, 9);
     line(
       views.length
         ? "Illustrative asset. Only cited readings come from the upload. Verify before engineering use."
-        : "No exact 3D asset available. Verify against original documents.",
+        : "Check extracted readings and original document pages before use.",
     );
     pdf.save("specdelta-upload-" + date + ".pdf");
     return;
