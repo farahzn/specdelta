@@ -1,0 +1,81 @@
+{
+  "label": "LR7-72HYD",
+  "fields": [
+    {
+      "id": "longi-0",
+      "component": "Cells",
+      "parameter": "Rated power",
+      "unit": "W",
+      "value": 650,
+      "status": "Verified reference",
+      "source": {
+        "title": "LONGi · Hi-MO 9",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "STC · LR7-72HYD-650M",
+        "text": "650",
+        "method": "Manual manufacturer web table review"
+      }
+    },
+    {
+      "id": "longi-1",
+      "component": "Cells",
+      "parameter": "Efficiency",
+      "unit": "%",
+      "value": 24.1,
+      "status": "Unverified"
+    },
+    {
+      "id": "longi-2",
+      "component": "Cells",
+      "parameter": "Half-cut cells",
+      "unit": "cells",
+      "value": 144,
+      "status": "Unverified"
+    },
+    {
+      "id": "longi-3",
+      "component": "Frame",
+      "parameter": "Length",
+      "unit": "mm",
+      "value": 2382,
+      "status": "Verified reference",
+      "source": {
+        "title": "LONGi · Hi-MO 9",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "Mechanical parameters · LR7",
+        "text": "2382",
+        "method": "Manual manufacturer web table review"
+      }
+    },
+    {
+      "id": "longi-4",
+      "component": "Frame",
+      "parameter": "Width",
+      "unit": "mm",
+      "value": 1134,
+      "status": "Verified reference",
+      "source": {
+        "title": "LONGi · Hi-MO 9",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "Mechanical parameters · LR7",
+        "text": "1134",
+        "method": "Manual manufacturer web table review"
+      }
+    },
+    {
+      "id": "longi-5",
+      "component": "Frame",
+      "parameter": "Module mass",
+      "unit": "kg",
+      "value": 33.5,
+      "status": "Verified reference",
+      "source": {
+        "title": "LONGi · Hi-MO 9",
+        "url": "https://www.longi.com/en/products/modules/hi-mo-9/",
+        "page": "Mechanical parameters · LR7",
+        "text": "33.5",
+        "method": "Manual manufacturer web table review"
+      }
+    }
+  ]
+}
