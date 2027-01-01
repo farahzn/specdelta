@@ -153,7 +153,7 @@ for (const text of [
   "Password protected",
   "Empty file",
   "Family only",
-  "Unsupported product",
+  "No clear technical evidence",
   "Multiple possible matches",
   "Unsupported format",
   "Unable to read PDF",

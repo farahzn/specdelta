@@ -1,4 +1,8 @@
-# Pass 05 scope
+# Pass 06 scope
+
+[Document and visual trials](PASS06.md) describe the generic workspace, limited local OCR, tested manufacturer layouts, missed fields and blind-test false positives. Source pages are the fallback when readings or visualization labels are uncertain.
+
+## Earlier Pass 05 scope
 
 [Extraction coverage](MANUFACTURERS.md) is limited to tested fields and layouts. Reordered columns, wrapped cells, translation and ambiguous units can omit or misassociate readings. Check the source page before use. Document dates alone do not establish revisions. ECN coverage uses synthetic fixtures only.
 

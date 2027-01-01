@@ -1,5 +1,7 @@
 // © 2027 Farah Zainab
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { consolidate } from "./open";
+import { renderSheet } from "./pages";
+import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
 import {
   ArrowUpRight,
@@ -84,14 +86,49 @@ function App() {
       records: RecordSet[];
       product: Product;
     }>();
-  const records = files.flatMap((f) => f.records ?? []);
+  const records = useMemo(
+    () => consolidate(files.flatMap((f) => f.records ?? [])),
+    [files],
+  );
+  const capture = useRef<(() => Capture | undefined)[]>([]);
+  const [native, toggleNative] = useState(false);
+  const [adding, extend] = useState(false);
+
   const doc = selection?.records;
   function analyzeSelection(a: RecordSet, b?: RecordSet) {
+    capture.current = [];
+    toggleNative(false);
     const product = uploaded(a, b);
     select({ records: b ? [a, b] : [a], product });
     set({ ...initial(product), revision: b ? 2 : 0 });
     window.scrollTo(0, 0);
   }
+  useEffect(() => {
+    if (!adding || files.some((f) => !f.done) || !doc) return;
+    extend(false);
+    const current = records.find(
+      (r) =>
+        r.url === doc[0].url &&
+        r.model === doc[0].model &&
+        r.phase === doc[0].phase,
+    );
+    if (current)
+      analyzeSelection(
+        current,
+        records.find(
+          (b) =>
+            b.url === doc[1]?.url &&
+            b.model === doc[1]?.model &&
+            compatible(current, b),
+        ) ?? records.find((b) => compatible(current, b)),
+      );
+    warn(
+      files
+        .filter((f) => !f.records?.length)
+        .map((f) => f.name + " · " + f.message)
+        .join(" / "),
+    );
+  }, [files]);
   useEffect(() => {
     if (
       project ||
@@ -141,6 +178,10 @@ function App() {
   function open(v?: Project) {
     for (const f of files) URL.revokeObjectURL(f.url);
     select(undefined);
+    extend(false);
+    warn("");
+    toggleNative(false);
+    capture.current = [];
     list([]);
     set(v);
     window.scrollTo(0, 0);
@@ -205,6 +246,43 @@ function App() {
         <div className="grow" />
         {p ? (
           <>
+            {doc && (
+              <>
+                <input
+                  ref={input}
+                  hidden
+                  type="file"
+                  accept=".pdf"
+                  multiple
+                  onChange={(e) => {
+                    if (e.target.files?.length) {
+                      extend(true);
+                      add(e.target.files);
+                    }
+                    e.target.value = "";
+                  }}
+                />
+                <button
+                  aria-label="Add documents"
+                  disabled={adding}
+                  onClick={() => input.current?.click()}
+                >
+                  <Upload />
+                  <span>{adding ? "Reading…" : "Add PDFs"}</span>
+                </button>
+                {p.id !== "document" && (
+                  <button
+                    aria-label="Switch representation"
+                    onClick={() => {
+                      capture.current = [];
+                      toggleNative(!native);
+                    }}
+                  >
+                    {native ? "3D" : "Pages"}
+                  </button>
+                )}
+              </>
+            )}
             <button aria-label="New project" onClick={() => open()}>
               <Plus />
               <span>New project</span>
@@ -231,31 +309,13 @@ function App() {
       </header>
       {error && <div role="alert">{error}</div>}
       {project && p ? (
-        p.id === "document" ? (
-          <main className="extracted">
-            <h1>{p.name}</h1>
-            <p>No exact 3D asset available · {p.relationship}</p>
-            <Evidence records={doc!} />
-            {p.rows.map((r) => (
-              <article key={r.id}>
-                <b>
-                  {r.parameter} ·{" "}
-                  {r.kind === "Unverified"
-                    ? (r.before ?? r.after)?.kind
-                    : r.kind}
-                </b>
-                {[r.before, r.after].map(
-                  (f, i) =>
-                    f && (
-                      <p key={i}>
-                        {p.labels[i]} · {format(f)} <Citation field={f} />
-                      </p>
-                    ),
-                )}
-                {doc?.length === 2 && <strong>{r.change}</strong>}
-              </article>
-            ))}
-          </main>
+        p.id === "document" || native ? (
+          <Native
+            key={doc!.map((r) => r.file + r.model).join("-")}
+            p={p}
+            doc={doc!}
+            capture={capture}
+          />
         ) : (
           <Workspace
             key={doc?.map((r) => records.indexOf(r)).join("-") ?? p.id}
@@ -267,7 +327,9 @@ function App() {
           <h1>
             See what changed<span>.</span>
           </h1>
-          <p>Upload a technical specification or explore an example in 3D.</p>
+          <p>
+            Upload a specification. Understand the product. See what changed.
+          </p>
           <section
             className={"drop " + (drag ? "drag" : "")}
             onDragOver={(e) => {
@@ -284,6 +346,10 @@ function App() {
             <Upload />
             <strong>Drop product specification documents.</strong>
             <small>One or more PDFs · Processed on this device</small>
+            <small className="richer">
+              For richer visual analysis, include dimensioned drawings, product
+              images, assembly diagrams and detailed technical specifications.
+            </small>
             <input
               hidden
               ref={input}
@@ -324,7 +390,12 @@ function App() {
                     key={i}
                     onClick={() =>
                       analyzeSelection(
-                        r,
+                        records.find(
+                          (v) =>
+                            v.model === r.model &&
+                            v.url === r.url &&
+                            v.phase === r.phase,
+                        ) ?? r,
                         records.find((b) => compatible(r, b)),
                       )
                     }
@@ -380,16 +451,21 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.5.1-alpha</h2>
+          <h2>specdelta. / 0.6.0-alpha</h2>
+          <p>
+            The detail and accuracy of your analysis depend on the quality,
+            completeness and consistency of the supplied documents.
+          </p>
+          <p>Turn technical documents into interactive product intelligence.</p>
           <p>
             Explore technical changes visually. Drag to orbit, right-drag to pan
             and scroll to zoom. Select a part in the model or structure.
           </p>
           <p>
-            PDF text matching runs locally. No OCR. Readings come from the
-            uploaded pages. Check the evidence on each field. Model dimensions
-            are indicative and geometry is illustrative. Independently verify
-            all engineering decisions.
+            PDF analysis runs locally. Limited English OCR can misread outlined
+            text. Readings come from the uploaded pages. Check the evidence on
+            each field. Model dimensions are indicative and geometry is
+            illustrative. Independently verify all engineering decisions.
           </p>
           <p>
             One display preset per example is saved locally. Delete it under
@@ -417,7 +493,8 @@ function App() {
                 views = data.getAll("views").map(String),
                 part = data.has("part") ? project.part : "";
               try {
-                if (!viewer.current && p.id !== "document") throw Error();
+                if (!native && !viewer.current && p.id !== "document")
+                  throw Error();
                 if (
                   data.has("compare") &&
                   p.rows.some(
@@ -441,10 +518,32 @@ function App() {
                   data.has("compare"),
                   data.has("sources"),
                   viewer.current?.activeField(),
+                  capture.current.flatMap((f, i) =>
+                    !data.has("compare") &&
+                    doc?.length === 2 &&
+                    i === 0 &&
+                    doc[0].url !== doc[1].url
+                      ? []
+                      : (f?.() ?? []),
+                  ),
+                  doc?.flatMap((r) => [
+                    [
+                      r.maker,
+                      r.title,
+                      r.model,
+                      r.category,
+                      r.version ? "Version / revision " + r.version : "",
+                      r.date,
+                    ]
+                      .filter(Boolean)
+                      .join(" · "),
+                    ...(r.identity ?? []),
+                    ...r.ambiguities,
+                  ]),
                 );
                 configure(false);
               } catch {
-                alert("Capture unavailable. Check WebGL and retry.");
+                alert("Report unavailable. Check the selected view and retry.");
               }
             }}
           >
@@ -454,7 +553,8 @@ function App() {
                 to {project.part}
               </label>
             )}
-            {p.id !== "document" &&
+            {!native &&
+              p.id !== "document" &&
               ["Solid", "Wireframe", "X-ray", "Current"].map((mode) => (
                 <label key={mode}>
                   <input
@@ -485,6 +585,318 @@ function App() {
     </>
   );
 }
+type Capture = { label: string; image: string };
+function SheetView({
+  record,
+  initial,
+  save,
+}: {
+  record: RecordSet;
+  initial: number;
+  save: (f: () => Capture | undefined) => void;
+}) {
+  const [index, show] = useState(initial),
+    [scale, zoom] = useState(1),
+    [offset, move] = useState([0, 0]),
+    [status, message] = useState("Rendering page…");
+  const drag = useRef<number[] | null>(null),
+    host = useRef<HTMLDivElement>(null);
+  const sheet = record.sheets![index];
+  function fit() {
+    zoom(1);
+    move([0, 0]);
+  }
+  useEffect(() => {
+    const frame = host.current!;
+    const canvas = document.createElement("canvas");
+    frame.replaceChildren(canvas);
+    let active = true;
+    message("Rendering page…");
+    renderSheet(sheet, canvas)
+      .then(() => {
+        if (active) message("");
+      })
+      .catch(() => {
+        if (active) message("Page unavailable. Open the source PDF.");
+      });
+    return () => {
+      active = false;
+      canvas.remove();
+      save(() => undefined);
+    };
+  }, [sheet]);
+  useEffect(() => {
+    const canvas = host.current?.querySelector("canvas");
+    if (!canvas) return;
+    canvas.style.transform =
+      "translate(" + offset[0] + "px," + offset[1] + "px) scale(" + scale + ")";
+    save(() =>
+      status
+        ? undefined
+        : {
+            label: sheet.file + " · p. " + sheet.page,
+            image: canvas.toDataURL("image/jpeg", 0.92),
+          },
+    );
+  });
+  return (
+    <div className="paper">
+      <select
+        aria-label={"Source page for " + record.model}
+        value={index}
+        onChange={(e) => {
+          show(+e.target.value);
+          fit();
+        }}
+      >
+        {record.sheets!.map((v, i) => (
+          <option key={i} value={i}>
+            {v.label} {v.page} · {v.file}
+          </option>
+        ))}
+      </select>
+      <div
+        className="paperFrame"
+        ref={host}
+        onPointerDown={(e) => {
+          e.currentTarget.setPointerCapture(e.pointerId);
+          drag.current = [e.clientX - offset[0], e.clientY - offset[1]];
+        }}
+        onPointerMove={(e) => {
+          if (drag.current)
+            move([e.clientX - drag.current[0], e.clientY - drag.current[1]]);
+        }}
+        onLostPointerCapture={() => (drag.current = null)}
+      />
+      {status && <small>{status}</small>}
+      <div className="paperTools">
+        <button
+          aria-label="Zoom out"
+          onClick={() => zoom(Math.max(0.5, scale / 1.4))}
+        >
+          <Minus />
+        </button>
+        <button onClick={fit}>
+          <Scan />
+          Fit
+        </button>
+        <button
+          aria-label="Zoom in"
+          onClick={() => zoom(Math.min(8, scale * 1.4))}
+        >
+          <Plus />
+        </button>
+        <a
+          href={sheet.url + "#page=" + sheet.page}
+          target="_blank"
+          rel="noreferrer"
+        >
+          p. {sheet.page} ↗
+        </a>
+      </div>
+    </div>
+  );
+}
+function Native({
+  p,
+  doc,
+  capture,
+}: {
+  p: Product;
+  doc: RecordSet[];
+  capture: { current: (() => Capture | undefined)[] };
+}) {
+  const [section, choose] = useState("Overview");
+  const groups = Array.from(new Set(p.rows.map((r) => r.component)));
+  const best = doc.map((r) =>
+    (r.sheets ?? []).reduce(
+      (idx, s, i, a) => (s.score > a[idx].score ? i : idx),
+      0,
+    ),
+  );
+  const [pages, toggle] = useState(
+    !p.rows.length || doc.some((r, i) => r.sheets?.[best[i]]?.score),
+  );
+  const rows = p.rows.filter(
+    (r) => section === "Overview" || section === r.component,
+  );
+  const [panel, setPanel] = useState("");
+  const [side, source] = useState(
+    doc.length === 2 && doc[0].url === doc[1].url ? 0 : -1,
+  );
+  function values(row: Product["rows"][number]) {
+    return [row.before, row.after].slice(0, doc.length).map((f, i) => (
+      <div key={i}>
+        <small>{p.labels[i]}</small>
+        <code>{f ? format(f) : "—"}</code>
+        {f && (
+          <small>
+            {f.conflict ? "Conflicting evidence" : f.conditions} ·{" "}
+            {f.source?.page}
+          </small>
+        )}
+      </div>
+    ));
+  }
+  return (
+    <div className={"workspace native " + panel}>
+      <aside>
+        <h3>
+          {p.id === "document" ? "Technical categories" : "Product structure"}
+        </h3>
+        {["Overview", ...groups].map((g) => (
+          <button
+            key={g}
+            className={section === g ? "active" : ""}
+            onClick={() => {
+              choose(g);
+              setPanel("");
+            }}
+          >
+            {g === "Geometric" ? "Dimensions" : g}
+          </button>
+        ))}
+        <h3>Source documents</h3>
+        {doc.map((r, i) => (
+          <button
+            key={i}
+            onClick={() => {
+              toggle(true);
+              source(i);
+              setPanel("");
+            }}
+          >
+            <FileText />
+            {r.model}
+          </button>
+        ))}
+      </aside>
+      <section className="nativeCenter">
+        <div className="nativeTabs">
+          <button
+            aria-label="Categories"
+            onClick={() => setPanel(panel === "leftOpen" ? "" : "leftOpen")}
+          >
+            <PanelLeft />
+          </button>
+          <button
+            className={pages ? "active" : ""}
+            onClick={() => {
+              toggle(true);
+              source(-1);
+            }}
+          >
+            {doc.length === 2 ? "Source pages" : "Source page"}
+          </button>
+          {!!p.rows.length && (
+            <button
+              className={!pages ? "active" : ""}
+              onClick={() => toggle(false)}
+            >
+              Readings
+            </button>
+          )}
+          <button
+            aria-label="Specifications"
+            onClick={() => setPanel(panel === "rightOpen" ? "" : "rightOpen")}
+          >
+            <PanelRight />
+          </button>
+        </div>
+        {pages ? (
+          <div className="papers">
+            {doc.map((r, i) =>
+              r.sheets?.length && (side === -1 || side === i) ? (
+                <SheetView
+                  key={i}
+                  record={r}
+                  initial={best[i]}
+                  save={(fn) => (capture.current[i] = fn)}
+                />
+              ) : null,
+            )}
+          </div>
+        ) : (
+          <div className="readings">
+            <h2>{section === "Overview" ? p.name : section}</h2>
+            {rows.map((r) => (
+              <div className="spec" key={r.id}>
+                <b>{r.parameter}</b>
+                <div>{values(r)}</div>
+                {doc.length === 2 && (
+                  <>
+                    <small>{r.change}</small>
+                    {r.absolute !== null &&
+                      r.before?.value != null &&
+                      r.after?.value != null &&
+                      r.before.value >= 0 &&
+                      r.after.value >= 0 &&
+                      r.before.unit === r.after.unit &&
+                      !/^db/i.test(r.before.unit) &&
+                      r.scale.map((v, i) => (
+                        <div
+                          className="gauge"
+                          key={i}
+                          style={{ width: 100 * v + "%" }}
+                        />
+                      ))}
+                  </>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
+        <small>
+          {pages
+            ? "Original pages · visual labels are estimates. Check source context."
+            : "Extracted readings · verify against source pages."}
+        </small>
+      </section>
+      <aside className="inspector">
+        <h3>{p.relationship}</h3>
+        <h2>{p.name}</h2>
+        <Evidence records={doc} />
+        {doc.map((r, i) => (
+          <details key={i}>
+            <summary>
+              {r.ambiguities.some((x) => x.startsWith("Confirmation"))
+                ? "Confirmation required"
+                : r.model === "Unidentified product"
+                  ? r.category
+                    ? "Partially identified"
+                    : "Unidentified"
+                  : r.maker && r.category
+                    ? "Identified"
+                    : "Partially identified"}{" "}
+              · evidence
+            </summary>
+            {r.identity?.map((t, j) => (
+              <p key={j}>{t}</p>
+            ))}
+          </details>
+        ))}
+        {doc.map((r, i) => r.setup && <p key={i}>{r.setup}</p>)}
+        <small>
+          Partial analysis · check qualifiers and omissions on the source pages.
+        </small>
+        <h3>Specifications</h3>
+        {rows.map((r) => (
+          <div className="spec" key={r.id}>
+            <b>{r.parameter}</b>
+            <div>{values(r)}</div>
+            {doc.length === 2 && <strong>{r.change}</strong>}
+            <details className="citations">
+              <summary>Source text</summary>
+              <Citation field={r.before} />
+              <Citation field={r.after} />
+            </details>
+          </div>
+        ))}
+      </aside>
+    </div>
+  );
+}
+
 function Workspace({
   project,
   p,
@@ -1257,11 +1669,20 @@ function Evidence({ records }: { records: RecordSet[] }) {
           </a>
           <b>{r.phase ? r.model + " · " + r.phase : r.model}</b>
           <small>
-            {[r.maker, r.category, r.type, r.version]
+            {[
+              r.maker,
+              r.category,
+              r.type,
+              r.version && !r.asset
+                ? "Version / revision " + r.version
+                : r.version,
+            ]
               .filter(Boolean)
               .join(" · ")}
           </small>
-          {!r.fields.length && <small>No supported readings found.</small>}
+          {!r.fields.length && (
+            <small>No reliable readings. Add a detailed specification.</small>
+          )}
           {r.ambiguities.map((a, j) => (
             <p key={j}>{a}</p>
           ))}

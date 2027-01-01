@@ -6,7 +6,14 @@ import {
   type Product,
   type Field,
 } from "./domain";
-export type Cell = { x: number; y: number; w: number; text: string };
+import { independent, matches, type Sheet } from "./open";
+export type Cell = {
+  x: number;
+  y: number;
+  w: number;
+  text: string;
+  ocr?: boolean;
+};
 export type Line = { page: number; cells: Cell[]; text: string };
 export type RecordSet = {
   file: string;
@@ -21,6 +28,11 @@ export type RecordSet = {
   fields: Field[];
   ambiguities: string[];
   phase?: string;
+  sheets?: Sheet[];
+  identity?: string[];
+  title?: string;
+  date?: string;
+  setup?: string;
 };
 type Kind = NonNullable<Field["kind"]>;
 export function layout(pages: Cell[][]) {
@@ -54,7 +66,7 @@ function nearest(cells: Cell[], anchor: Cell, tolerance: number) {
         Math.abs(center(b) - center(anchor)),
     )[0];
 }
-function put(
+export function put(
   r: RecordSet,
   row: Line,
   cell: Cell,
@@ -928,6 +940,11 @@ export function analyze(pages: Cell[][], file: string, url: string) {
     text.match(/^(?:Product model|Model|Part number)\s*:\s*(.+)$/im)?.[1] ?? "";
   const category =
     text.match(/^(?:Category|Product type)\s*:\s*(.+)$/im)?.[1] ?? "";
+  if (!ecn)
+    return independent(
+      rows,
+      add("", maker, category, "", model || "Unidentified product"),
+    );
   for (const phase of ecn ? ["Previous", "Updated"] : [""]) {
     const r = add("", maker, category, "", model || "Unidentified product");
     r.phase = phase;
@@ -947,15 +964,7 @@ export function compatible(a: RecordSet, b: RecordSet) {
   if (a.phase || b.phase)
     return a.url === b.url && a.phase === "Previous" && b.phase === "Updated";
   if (a.asset) return a.asset === b.asset && a.model !== b.model;
-  return (
-    !b.asset &&
-    !!a.maker &&
-    a.maker === b.maker &&
-    !!a.category &&
-    a.category === b.category &&
-    a.model !== b.model &&
-    ![a.model, b.model].includes("Unidentified product")
-  );
+  return !b.asset && matches(a, b);
 }
 export function uploaded(a: RecordSet, b?: RecordSet): Product {
   if (b && !compatible(a, b)) throw Error("Incompatible selection");
@@ -1008,7 +1017,8 @@ export function uploaded(a: RecordSet, b?: RecordSet): Product {
 
   return {
     id: asset?.id ?? "document",
-    name: asset?.name ?? (a.maker || "Technical document"),
+    name:
+      asset?.name ?? (a.title || a.category || a.maker || "Technical document"),
     category: a.category,
     subtitle: a.type,
     alias: asset?.alias ?? /^$/,

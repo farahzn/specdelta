@@ -1,7 +1,7 @@
 {
   "name": "specdelta",
   "private": true,
-  "version": "0.5.1-alpha",
+  "version": "0.6.0-alpha",
   "description": "Created, designed and developed by Farah Zainab. AI-assisted software implementation using OpenAI Codex. Copyright © 2027 Farah Zainab, subject to applicable third-party rights.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",
@@ -11,15 +11,19 @@
     "build": "tsc && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "lint": "eslint src"
+    "lint": "eslint src",
+    "prebuild": "node scripts/ocr.mjs",
+    "predev": "node scripts/ocr.mjs"
   },
   "dependencies": {
     "@fontsource-variable/inter": "^6.0.2",
+    "@tesseract.js-data/eng": "^1.0.0",
     "jspdf": "^4.2.1",
     "lucide-react": "^1.98.0",
     "pdfjs-dist": "^6.5.438",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
+    "tesseract.js": "^6.0.1",
     "three": "^0.188.0",
     "zod": "^4.6.7"
   },
