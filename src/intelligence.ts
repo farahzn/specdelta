@@ -135,16 +135,21 @@ function fanPrint(r: RecordSet, row: Line) {
   }
   const maximum = "Maximum · without adaptor";
   const rules: [RegExp, string, string, string][] = [
-    [/^(Speed range) \d+\s*[–−-]\s*(\d+)\s*rpm/i, "Max speed", "rpm", maximum],
+    [
+      /^(Speed range) \d+\s*[–−-]\s*(\d+)\s*rpm/i,
+      "Rotational speed",
+      "rpm",
+      maximum,
+    ],
     [
       /^(Rotational speed \(max\.?\)) (\d+)\s*rpm/i,
-      "Max speed",
+      "Rotational speed",
       "rpm",
       maximum,
     ],
     [
       /^(Airflow \(max\.?\)) (\d+(?:\.\d+)?)\s*m[³3]\/h/i,
-      "Max airflow",
+      "Airflow",
       "m³/h",
       maximum,
     ],
@@ -160,7 +165,12 @@ function fanPrint(r: RecordSet, row: Line) {
       "mmH2O",
       maximum,
     ],
-    [/^(Rated voltage) (\d+(?:\.\d+)?)\s*V\b/i, "Voltage", "V", "Supply"],
+    [
+      /^(Rated voltage) (\d+(?:\.\d+)?)\s*V$/i,
+      "Rated voltage",
+      "V",
+      "Rated voltage",
+    ],
     [
       /^(Input power \(max\.?\)) (\d+(?:\.\d+)?)\s*W\b/i,
       "Max input",
@@ -185,131 +195,331 @@ function fanPrint(r: RecordSet, row: Line) {
       );
   }
 }
-function fan(r: RecordSet, rows: Line[]) {
-  for (const row of rows) {
-    fanPrint(r, row);
-    if (/^Dimensions (with|without) /i.test(row.text)) continue;
-    const header = rows.find(
-      (h) => h.page === row.page && /w\/o adaptor/i.test(h.text),
+// Bind data to header positions, ignoring adjacent prose and graph ticks.
+function columns(row: Line, headers: Cell[]) {
+  const anchors = [...headers].sort((a, b) => a.x - b.x);
+  return headers.map((h) => {
+    const next = anchors[anchors.indexOf(h) + 1];
+    const cells = row.cells.filter(
+      (c) => c.x >= h.x - 4 && (!next || c.x < next.x - 4),
     );
-    const standard = header?.cells.find((c) => /w\/o adaptor/i.test(c.text));
-    const low = header?.cells.find((c) => /with L\.N\.A/i.test(c.text));
-    for (const [i, c] of row.cells.entries()) {
-      const label = c.text;
+    return { cell: cells[0], text: cells.map((c) => c.text).join(" ") };
+  });
+}
+function tolerance(text: string) {
+  const t = text.match(/(?:±|\+\s*\/\s*[–−-])\s*(\d+(?:\.\d+)?)\s*%/);
+  return t ? " · ±" + t[1] + "%" : "";
+}
+function performance(
+  r: RecordSet,
+  row: Line,
+  cell: Cell,
+  label: string,
+  value: string,
+  basis: string,
+  evidence: string,
+  suffix = "",
+) {
+  const rules: [RegExp, RegExp, string, string][] = [
+    [/rotational speed/i, /^(\d+)rpm$/i, "Rotational speed", "rpm"],
+    [/airflow/i, /^([\d.]+)m[³3]\/h$/i, "Airflow", "m³/h"],
+    [/acoustic(?:al)? noise/i, /^([\d.]+)dB\(A\)$/i, "Acoustic noise", "dB(A)"],
+    [/static pressure/i, /^([\d.]+)mmH[₂2]O$/i, "Static pressure", "mmH2O"],
+  ];
+  for (const [key, pattern, name, unit] of rules) {
+    const m = value.replace(/\s/g, "").match(pattern);
+    if (key.test(label) && m)
+      put(
+        r,
+        row,
+        cell,
+        name + suffix,
+        +m[1],
+        unit,
+        "Performance",
+        "Rotor",
+        basis,
+        label,
+        evidence,
+      );
+  }
+}
+function fan(r: RecordSet, rows: Line[]) {
+  const edition = rows.find((l) => /^(?:\w+ )?edition\s+\d/i.test(l.text));
+  if (edition) r.version = edition.text;
+  const note = rows.find((l) =>
+    /specifications are obtained after/i.test(l.text),
+  );
+  const following = note && rows[rows.indexOf(note) + 1];
+  const context = note
+    ? [
+        note.text,
+        following?.page === note.page && /mounted$/i.test(note.text)
+          ? following.text
+          : "",
+      ]
+        .join(" ")
+        .trim()
+    : "";
+  let general: Line | undefined,
+    adapters: Cell[] | undefined,
+    duty: Cell[] | undefined,
+    curve: Cell[] | undefined;
+  let page = 0;
+  for (const row of rows) {
+    if (page !== row.page) {
+      page = row.page;
+      general = adapters = duty = curve = undefined;
+    }
+    const text = row.text;
+    if (/general performance specifications/i.test(text)) {
+      general = row;
+      continue;
+    }
+    if (/performance curve/i.test(text)) general = undefined;
+    const headers = (...patterns: RegExp[]) =>
+      patterns
+        .map((p) => row.cells.find((c) => p.test(c.text)))
+        .filter((c): c is Cell => !!c);
+    const modes = headers(/^w\/o adapt[oe]r/i, /^with L\.?N\.?A/i);
+    if (modes.length === 2) {
+      adapters = modes;
+      continue;
+    }
+    const pwm = headers(/^Duty cycle \(%\)/i, /^RPM$/i, /^Tolerance$/i);
+    if (pwm.length === 3) {
+      duty = pwm;
+      continue;
+    }
+    const axes = headers(/^Airflow \[m[³3]\/h\]/i, /^Pressure \[mm H[₂2]O\]/i);
+    if (axes.length === 2) {
+      curve = axes;
+      continue;
+    }
+    if (duty) {
+      const [pct, speed, tol] = columns(row, duty);
       if (
-        !/^(Dimensions|Max\. (rotational speed|airflow|input power|acoustical noise|static pressure))/i.test(
-          label,
-        )
-      )
+        /^\d+$/.test(pct.text) &&
+        +pct.text <= 100 &&
+        /^(stop|\d+)$/i.test(speed.text) &&
+        (tol.text === "0" || tolerance(tol.text))
+      ) {
+        put(
+          r,
+          row,
+          speed.cell,
+          "Speed at " + pct.text + "% PWM",
+          speed.text === "stop" ? "stop" : +speed.text,
+          speed.text === "stop" ? "" : "rpm",
+          "Performance",
+          "Rotor",
+          "PWM duty cycle" + tolerance(tol.text),
+          "RPM",
+          duty.map((c) => c.text).join(" · ") + " / " + row.text,
+        );
         continue;
-      const cells = row.cells.slice(i + 1);
-      const rating = /speed|airflow|pressure|noise/i.test(label);
-      if (rating && (!standard || !low || header!.cells[0].y < row.cells[0].y))
+      }
+    }
+    if (curve) {
+      const [flow, pressure] = columns(row, curve);
+      if ([flow, pressure].every((v) => /^\d+(?:\.\d+)?$/.test(v.text))) {
+        put(
+          r,
+          row,
+          pressure.cell,
+          "Pressure at " + Number(flow.text) + " m³/h",
+          +pressure.text,
+          "mmH2O",
+          "Performance",
+          "Rotor",
+          "Performance curve" + (note ? " · conditions p. " + note.page : ""),
+          "Pressure",
+          curve.map((c) => c.text).join(" · ") + " / " + text,
+        );
         continue;
-      const segment = rating
-        ? cells.filter((t) => t.x >= standard!.x - 3 && t.x < low!.x - 2)
-        : cells;
-      const s = segment.map((t) => t.text).join(" ");
+      }
+    }
+    if (general && row.cells.length > 1) {
+      performance(
+        r,
+        row,
+        row.cells[1],
+        row.cells[0].text,
+        row.cells
+          .slice(1)
+          .map((c) => c.text)
+          .join(" "),
+        "General performance" +
+          tolerance(general.text) +
+          (note ? " · conditions p. " + note.page : ""),
+        general.text + " / " + text,
+      );
+    }
+    fanPrint(r, row);
+    for (const [i, c] of row.cells.entries()) {
+      const segment = row.cells.slice(i + 1);
+      if (!segment.length) continue;
+      const label = c.text,
+        value = segment.map((v) => v.text).join(" "),
+        evidence = label + " " + value;
       const emit = (
-        p: string,
-        v: string,
+        name: string,
+        v: string | number,
         u: string,
         k: Kind,
         part: string,
-        conditions: string,
+        condition: string,
       ) =>
         put(
           r,
           row,
-          segment[0] ?? c,
-          p,
-          +v,
+          segment[0],
+          name,
+          v,
           u,
           k,
           part,
-          conditions,
+          condition,
           label,
-          [rating ? header!.text : "", ...row.cells.slice(i).map((t) => t.text)]
-            .join(" ")
-            .trim(),
+          evidence,
         );
-      const size = s.match(/^(\d+)\s*[x×]\s*(\d+)\s*[x×]\s*(\d+)\s*mm/i);
-      if (size && /^Dimensions/i.test(label)) {
-        emit(
-          "Width",
-          size[1],
-          "mm",
-          "Geometric",
-          "Housing",
-          "Nominal dimensions",
+      if (
+        /^Dimensions(?:\s*\(?(?:with|without) (?:AVP\*?|anti-vibration pads)\)?)?$/i.test(
+          label,
+        )
+      ) {
+        const size = value.match(
+          /^(\d+)\s*[x×]\s*(\d+)\s*[x×]\s*(\d+)\s*mm\b/i,
         );
-        emit(
-          "Height",
-          size[2],
-          "mm",
-          "Geometric",
-          "Housing",
-          "Nominal dimensions",
-        );
-        emit(
-          "Frame depth",
-          size[3],
-          "mm",
-          "Geometric",
-          "Housing",
-          "Nominal dimensions",
-        );
+        if (size) {
+          const padded = /\bwith\b/i.test(label);
+          ["Width", "Height", "Frame depth"].forEach((name, j) =>
+            emit(
+              name + (padded ? " with pads" : ""),
+              +size[j + 1],
+              "mm",
+              "Geometric",
+              "Housing",
+              padded ? "With anti-vibration pads" : "Nominal dimensions",
+            ),
+          );
+        }
       }
-      const power = s.match(/^([\d.]+)\s*W\s*\/\s*([\d.]+)\s*V/i);
-      if (power && /input power/i.test(label)) {
+      const power = value.match(/^([\d.]+)\s*W\s*\/\s*([\d.]+)\s*V/i);
+      if (power && /^Max\. input power/i.test(label)) {
         emit(
           "Max input",
-          power[1],
+          +power[1],
           "W",
           "Electrical",
           "Motor",
           "Maximum input",
         );
-        emit("Voltage", power[2], "V", "Electrical", "Motor", "Supply");
+        emit("Voltage", +power[2], "V", "Electrical", "Motor", "Supply");
       }
-      if (!rating) continue;
-      const basis = "Maximum · without adaptor";
-      const speed = s.match(/^([\d.]+)\s*rpm/i),
-        flow = s.match(/^([\d.]+)\s*m[³3]\/h/i),
-        noise = s.match(/^([\d.]+)\s*dB\(A\)/i),
-        pressure = s.replace(/\s/g, "").match(/^([\d.]+)mmH[2₂]O/i);
-      const tolerance = row.text.match(/\(\+\s*\/\s*[–−-]\s*(\d+)%\)/);
-      if (speed && /speed/i.test(label))
+      if (/^Bearing$/i.test(label))
         emit(
-          "Max speed",
-          speed[1],
-          "rpm",
-          "Performance",
-          "Rotor",
-          basis + (tolerance ? " · ±" + tolerance[1] + "%" : ""),
+          "Bearing type",
+          value,
+          "",
+          "Assembly",
+          "Bearing",
+          "Bearing designation",
         );
-      if (flow && /airflow/i.test(label))
-        emit("Max airflow", flow[1], "m³/h", "Performance", "Rotor", basis);
-      if (noise && /noise/i.test(label))
+      if (/^Plastic type - (frame|impeller)$/i.test(label)) {
+        const frame = /frame/i.test(label);
         emit(
-          "Acoustic noise",
-          noise[1],
-          "dB(A)",
-          "Performance",
-          "Rotor",
-          basis,
+          frame ? "Frame material" : "Impeller material",
+          value,
+          "",
+          "Material",
+          frame ? "Housing" : "Rotor",
+          "Plastic type",
         );
-      if (pressure && /pressure/i.test(label))
+      }
+      if (
+        /^Number of poles \/ slots \/ phases$/i.test(label) &&
+        /^\d+\/\d+\/\d+$/.test(value)
+      )
         emit(
-          "Static pressure",
-          pressure[1],
-          "mmH2O",
-          "Performance",
-          "Rotor",
-          basis,
+          "Poles / slots / phases",
+          value,
+          "",
+          "Assembly",
+          "Motor",
+          "Motor design",
         );
+      if (/^Operating voltage$/i.test(label))
+        emit(
+          "Operating voltage range",
+          value,
+          "",
+          "Electrical",
+          "Motor",
+          "Operating range",
+        );
+      const electric = value.match(/^([\d.]+)\s*([AVW])\b/);
+      if (
+        electric &&
+        /^(Rated voltage|Starting voltage|Rated current|Rated power consumption)$/i.test(
+          label,
+        )
+      )
+        emit(
+          label,
+          +electric[1],
+          electric[2],
+          "Electrical",
+          "Motor",
+          label + (/\bDC\b/.test(value) ? " DC" : "") + tolerance(value),
+        );
+      if (adapters && /^Max\. /i.test(label)) {
+        const start = Math.min(...adapters.map((a) => a.x)) - 4;
+        for (const [j, col] of columns(row, adapters).entries()) {
+          if (!col.cell) continue;
+          performance(
+            r,
+            row,
+            col.cell,
+            label,
+            col.text,
+            "Maximum · " +
+              (j ? "with L.N.A." : "without adaptor") +
+              tolerance(evidence),
+            adapters[j].text +
+              " / " +
+              row.cells
+                .slice(i)
+                .filter((t) => t.x < start)
+                .map((t) => t.text)
+                .join(" ") +
+              " " +
+              col.text,
+            j ? " · L.N.A." : "",
+          );
+        }
+      }
     }
   }
+  // Store the test setup independently from its page locator.
+  if (context)
+    for (const f of r.fields) {
+      if (f.kind === "Performance") f.testSetup = context;
+    }
+  if (note)
+    put(
+      r,
+      note,
+      note.cells[0],
+      "Measurement conditions",
+      context,
+      "",
+      "Performance",
+      "Rotor",
+      "Published test setup",
+      "Measurement conditions",
+      context,
+    );
 }
 function pump(r: RecordSet, rows: Line[]) {
   for (const row of rows) {
@@ -778,7 +988,16 @@ export function uploaded(a: RecordSet, b?: RecordSet): Product {
     }
   }
   const all = pairFields(first, second);
-  const rows = all.sort((x, y) => Number(y.documented) - Number(x.documented));
+  // Keep paired readings together even when rating definitions preclude arithmetic.
+  const rank = (v: (typeof all)[number]) =>
+    v.documented
+      ? 0
+      : v.before && v.after
+        ? v.change === "Not comparable"
+          ? 1
+          : 2
+        : 3;
+  const rows = all.sort((x, y) => rank(x) - rank(y));
   const relationship = !b
     ? "Single document"
     : a.phase

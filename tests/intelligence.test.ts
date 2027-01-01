@@ -46,3 +46,16 @@ it("separates padded dimensions, typical power and reduced fan speed in specific
  expect(fan.fields.map(f=>f.value)).toEqual([120,120,25,2015,2.34,12])
  expect(fan.ambiguities).toEqual([])
 })
+it("uses header coordinates even when adaptor columns are reversed",()=>{
+ const cells=lines("Noctua NF-A12x15 PWM","Specifications","Columns","Max. airflow")
+ const at=(i:number,x:number,text:string)=>({...cells[i],x,text})
+ const [r]=analyze([[...cells,at(2,180,"with L.N.A."),at(2,320,"w/o adaptor"),at(3,180,"66 m³/h"),at(3,320,"93 m³/h")]],"other.pdf","blob:fan")
+ expect(r.fields.map(f=>[f.parameter,f.value])).toEqual([["Airflow",93],["Airflow · L.N.A.",66]])
+})
+it("keeps a padded-only reading out of the frame comparison and separates test setups",()=>{
+ const extract=(model:string,temp:number)=>analyze([[...lines("Noctua "+model,"Product specifications","Dimensions (with AVP*)","General performance specifications (+/- 10%)","Airflow","Specifications are obtained after 3 minutes at "+temp+"°C."),{x:210,y:550,w:50,text:"120x120x29 mm"},{x:210,y:500,w:50,text:"96 m³/h"}]],"unknown.pdf","blob:"+temp)[0]
+ const p=uploaded(extract("NF-A12x15 PWM",21),extract("NF-A12x25 PWM",27))
+ expect(p.rows.find(f=>f.parameter==="Airflow")?.change).toBe("Not comparable")
+ expect(p.rows.some(f=>f.parameter==="Frame depth")).toBe(false)
+ expect(p.layouts).not.toContain("Overlay")
+})

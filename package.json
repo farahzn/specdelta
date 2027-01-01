@@ -1,7 +1,7 @@
 {
   "name": "specdelta",
   "private": true,
-  "version": "0.5.0-alpha",
+  "version": "0.5.1-alpha",
   "description": "Created, designed and developed by Farah Zainab. AI-assisted software implementation using OpenAI Codex. Copyright © 2027 Farah Zainab, subject to applicable third-party rights.",
   "type": "module",
   "license": "SEE LICENSE IN LICENSE",

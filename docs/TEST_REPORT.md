@@ -1,3 +1,9 @@
+# Pass 05.1 verification
+
+The [private acceptance pair](MANUFACTURERS.md#pass-051--private-mixed-format-acceptance) reproduced a padded versus unpadded conflict on the previous release. The detailed table had no extracted performance readings. The acceptance run now checks all 14 slim and 31 detailed fields, source pages, absence of conflicts and the two comparison directions. The original filenames and anonymous copies worked in Chromium. The report contained the nominal +10 mm change, both sets of ratings and page 8 conditions. No performance delta was inferred. The six previous manufacturer files still matched the 100 baseline expectations.
+
+Lint, production build and 39 unit checks passed. The browser acceptance suite also changes synthetic RPM values and checks that only the correct column drives each difference. Manufacturer PDFs, private reports and page previews are excluded from Git. These tests cover selected layouts and do not establish universal extraction accuracy.
+
 # Pass 05 verification
 
 Local Node 24, production preview under /specdelta/, Linux Chromium with SwiftShader. The browser suites passed for the existing examples (node tests/check.mjs and node tests/pump.mjs), including navigation, visualization, report creation, error handling and mobile layouts. Family-only input stays unresolved. The historical notes below describe the previous importer.
