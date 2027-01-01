@@ -1,3 +1,7 @@
+# Pass 06.1 verification
+
+See [PDF reliability](RELIABILITY.md) for the control experiment, browser coverage, negative tests and remaining limitations. The private fixture suite and generated browser tests run separately from GitHub Actions.
+
 # Pass 06 verification
 
 - The example and pump Chromium suites passed. They exercised all four interactive projects, solid and technical views, selection, isolation, camera controls, changes only, overlays, reveal, synchronized comparisons, reports, presets, upload errors and responsive sizes.

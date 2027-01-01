@@ -1,5 +1,6 @@
 // © 2027 Farah Zainab
 import { consolidate } from "./open";
+import { Trace } from "./pdf";
 import { renderSheet } from "./pages";
 import { useMemo, useEffect, useRef, useState, type ReactNode } from "react";
 import { createRoot } from "react-dom/client";
@@ -98,7 +99,16 @@ function App() {
   function analyzeSelection(a: RecordSet, b?: RecordSet) {
     capture.current = [];
     toggleNative(false);
-    const product = uploaded(a, b);
+    let product;
+    try {
+      product = uploaded(a, b);
+    } catch (e) {
+      const trace = new Trace();
+      trace.stage = "workspace";
+      trace.opened = true;
+      warn(trace.issue(e));
+      return;
+    }
     select({ records: b ? [a, b] : [a], product });
     set({ ...initial(product), revision: b ? 2 : 0 });
     window.scrollTo(0, 0);
@@ -162,21 +172,35 @@ function App() {
     if (project && !selection)
       store([project, ...saved.filter((s) => s.id !== project.id)]);
   }, [project]);
-  function add(items: FileList | null) {
+  function add(items: FileList | File[] | null) {
     for (const f of Array.from(items ?? [])) {
       const key = crypto.randomUUID();
-      const url = URL.createObjectURL(f);
+      const controller = new AbortController();
+      const url = URL.createObjectURL(f.slice(0, f.size, "application/pdf"));
       list((old) => [
         ...old,
-        { key, url, name: f.name, size: f.size, message: "Opening file…" },
+        {
+          key,
+          controller,
+          file: f,
+          url,
+          name: f.name,
+          size: f.size,
+          message: "Opening file…",
+        },
       ]);
       const update = (patch: Partial<DocumentResult>) =>
         list((old) => old.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-      read(f, url, update).finally(() => update({ done: true }));
+      read(f, url, update, controller.signal).finally(() =>
+        update({ done: true }),
+      );
     }
   }
   function open(v?: Project) {
-    for (const f of files) URL.revokeObjectURL(f.url);
+    for (const f of files) {
+      f.controller.abort();
+      URL.revokeObjectURL(f.url);
+    }
     select(undefined);
     extend(false);
     warn("");
@@ -372,8 +396,9 @@ function App() {
                   className="close"
                   aria-label="Remove file"
                   onClick={() => {
+                    f.controller.abort();
                     URL.revokeObjectURL(f.url);
-                    list(files.filter((v) => v !== f));
+                    list((old) => old.filter((v) => v.key !== f.key));
                   }}
                 >
                   <X />
@@ -382,6 +407,34 @@ function App() {
                   <FileText /> {f.name} · {f.size.toLocaleString()} bytes
                 </b>
                 <p>{f.message}</p>
+                {f.done && !f.records?.length && f.fallback && (
+                  <button
+                    className="recovery"
+                    onClick={() => analyzeSelection(f.fallback!)}
+                  >
+                    Open document pages
+                  </button>
+                )}
+                {f.done &&
+                  !!f.size &&
+                  /\.pdf$/i.test(f.name) &&
+                  !f.records?.length && (
+                    <>
+                      <button
+                        className="recovery"
+                        onClick={() => {
+                          URL.revokeObjectURL(f.url);
+                          list((old) => old.filter((v) => v.key !== f.key));
+                          add([f.file]);
+                        }}
+                      >
+                        Retry analysis
+                      </button>
+                      <a href={f.url} target="_blank" rel="noreferrer">
+                        Open original PDF
+                      </a>
+                    </>
+                  )}
                 {f.result?.proof && (
                   <small>Extracted text · {f.result.proof}</small>
                 )}
@@ -451,7 +504,7 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.6.0-alpha</h2>
+          <h2>specdelta. / 0.6.1-alpha</h2>
           <p>
             The detail and accuracy of your analysis depend on the quality,
             completeness and consistency of the supplied documents.
@@ -610,17 +663,20 @@ function SheetView({
     const frame = host.current!;
     const canvas = document.createElement("canvas");
     frame.replaceChildren(canvas);
+    const controller = new AbortController();
     let active = true;
     message("Rendering page…");
-    renderSheet(sheet, canvas)
+    renderSheet(sheet, canvas, controller.signal)
       .then(() => {
         if (active) message("");
       })
-      .catch(() => {
-        if (active) message("Page unavailable. Open the source PDF.");
+      .catch((e) => {
+        if (active) message(e.message);
       });
     return () => {
       active = false;
+      controller.abort();
+      canvas.width = 0;
       canvas.remove();
       save(() => undefined);
     };
@@ -1594,34 +1650,30 @@ function Workspace({
 function PagePreview({ url, page }: { url: string; page: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const [state, change] = useState("closed");
-  async function renderPage() {
-    change("rendering");
-    const lib = await import("pdfjs-dist");
-    const task = lib.getDocument({ url: url.split("#")[0], useWasm: false });
-    try {
-      const pdf = await task.promise;
-      const source = await pdf.getPage(Number(page.replace("p. ", "")));
-      const viewport = source.getViewport({
-        scale: Math.min(1, 660 / source.getViewport({ scale: 1 }).width),
-      });
-      const canvas = ref.current;
-      if (!canvas) return;
-      canvas.width = viewport.width;
-      canvas.height = viewport.height;
-      await source.render({ canvas, viewport }).promise;
-      change("ready");
-    } catch {
-      change("error");
-    } finally {
-      await task.destroy();
-    }
-  }
+  useEffect(() => {
+    if (state !== "rendering" || !ref.current) return;
+    const controller = new AbortController();
+    renderSheet(
+      { url: url.split("#")[0], page: Number(page.replace("p. ", "")) },
+      ref.current,
+      controller.signal,
+      900,
+    ).then(
+      () => {
+        if (!controller.signal.aborted) change("ready");
+      },
+      () => change("error"),
+    );
+    return () => controller.abort();
+  }, [state, url, page]);
   return (
     <span>
       <button
         className="outline"
         disabled={state === "rendering"}
-        onClick={() => (state === "closed" ? renderPage() : change("closed"))}
+        onClick={() =>
+          state === "closed" ? change("rendering") : change("closed")
+        }
       >
         {state === "closed"
           ? "Preview page"

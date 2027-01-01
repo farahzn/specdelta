@@ -38,3 +38,7 @@ Farah Zainab reported the production failure, supplied the original acceptance p
 Farah Zainab defined the Identify, Understand and Compare workflow, reported the unfamiliar fan failure, provided the Delta validation source, set the visualization priority and specified privacy, design, testing and release requirements. She reserved release approval.
 
 OpenAI Codex audited the earlier import and visualization code, reproduced the empty Delta recognition result, investigated PDF vector paths and local OCR, implemented the generic extraction, original-page workspace, progressive imports and reports, and prepared validation, limitations and review materials. Automated test execution and generated implementation are attributed to Codex. The records do not imply that Farah executed those tests or authored the generated code manually.
+
+## Pass 06.1 · PDF reliability
+
+Farah Zainab reported the macOS Safari failure, identified the affected documents and specified the recovery behavior, browser matrix, privacy constraints and review gate. OpenAI Codex investigated the official files, isolated a reproducible compatibility failure, implemented the reader and worker lifecycle changes, and prepared browser tests and verification notes. Native Safari confirmation and release review remain open.

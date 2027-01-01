@@ -21,3 +21,7 @@ The delta mark, procedural models and rendered previews originate in this projec
 - [Tesseract.js](https://github.com/naptha/tesseract.js) 6.0.1 and [tesseract.js-core](https://github.com/naptha/tesseract.js-core) 6.1.2 are Apache-2.0. The worker, original bundled worker notices, LSTM core and license files are copied without edits into the generated ocr directory.
 - [@tesseract.js-data/eng](https://www.npmjs.com/package/@tesseract.js-data/eng) 1.0.0 lists MIT for the package. Only the decompressed 4.0.0_best_int English language data is shipped. The [Tesseract language data](https://github.com/tesseract-ocr/tessdata_fast) is Apache-2.0. The Apache license is included in the generated distribution.
 - No new third-party product graphics, CAD files or datasheets are included. Page views and exports render documents supplied by the user. Original document rights remain with their holders.
+
+## Pass 06.1 compatibility
+
+The application and local PDF.js worker import the Promise.withResolvers polyfill from [core-js](https://github.com/zloirock/core-js) (MIT). Its license is included in the generated third-party-licenses.md. PDF.js uses the compatibility build of the existing Apache-2.0 package. No manufacturer files or derived review captures were added to the distribution.

@@ -3,7 +3,7 @@ import type { Sheet } from "./open";
 // © 2027 Farah Zainab
 import { analyze, type Cell, type RecordSet } from "./intelligence";
 import { identify, format, type Product } from "./domain";
-import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+import { Trace, withPdf } from "./pdf";
 export type DocumentResult = {
   key: string;
   name: string;
@@ -11,153 +11,203 @@ export type DocumentResult = {
   message: string;
   result?: ReturnType<typeof identify>;
   records?: RecordSet[];
+  fallback?: RecordSet;
   url: string;
   done?: boolean;
+  file: File;
+  controller: AbortController;
 };
 export async function read(
   file: File,
   url: string,
   progress: (change: Partial<DocumentResult>) => void,
+  signal: AbortSignal,
 ) {
   if (!file.size)
     return progress({ message: "Empty file. Choose a PDF with content." });
   if (!/\.pdf$/i.test(file.name))
     return progress({ message: "Unsupported format. Choose a PDF." });
+  const trace = new Trace();
   try {
-    const lib = await import("pdfjs-dist");
-    lib.GlobalWorkerOptions.workerSrc = worker;
-    const task = lib.getDocument({
-      data: new Uint8Array(await file.arrayBuffer()),
-      useSystemFonts: true,
-      useWasm: false,
-    });
-    try {
-      const pdf = await task.promise;
-      const pages: Cell[][] = [];
-      const sheets: Sheet[] = [];
-      for (let i = 1; i <= pdf.numPages; i++) {
-        progress({ message: "Reading page " + i + " of " + pdf.numPages });
-        const page = await pdf.getPage(i);
-        const content = await page
-          .getTextContent()
-          .catch(() => ({ items: [] }));
-        pages.push(
-          content.items.flatMap((t) =>
-            "str" in t && t.str.trim()
-              ? [
-                  {
-                    text: t.str.trim(),
-                    x: t.transform[4],
-                    y: t.transform[5],
-                    w: t.width,
-                  },
-                ]
-              : [],
-          ),
+    trace.stage = "file";
+    if (file.size > 128 * 1024 * 1024) throw new RangeError();
+    const bytes = await file.arrayBuffer();
+    await withPdf(bytes, trace, signal, async (pdf) => {
+      const pages: Cell[][] = [],
+        sheets: Sheet[] = [],
+        issues: string[] = [];
+      const note = (e: unknown) => {
+        signal.throwIfAborted();
+        issues.push(trace.issue(e));
+      };
+      const count = Math.min(pdf.numPages, 300);
+      if (count < pdf.numPages)
+        issues.push(
+          "Only the first 300 pages were processed. Open the original for remaining pages.",
         );
-        if (i <= 24) {
-          progress({ message: "Finding visual evidence · page " + i });
-          try {
-            sheets.push(await inspectPage(page, pages[i - 1], file.name, url));
-          } catch {
-            /* Text remains usable. */
-          }
+      for (let i = 1; i <= count; i++) {
+        signal.throwIfAborted();
+        trace.page = i;
+        progress({ message: "Reading page " + i + " of " + count });
+        const sheet = {
+          file: file.name,
+          url,
+          page: i,
+          label: "Source page",
+          score: 0,
+        };
+        sheets.push(sheet);
+        pages.push([]);
+        trace.stage = "page";
+        let page;
+        try {
+          page = await pdf.getPage(i);
+        } catch (e) {
+          note(e);
+          sheet.label = "Unavailable · page";
+          sheet.score = -1;
+          continue;
         }
-        if (sheets.length < i)
-          sheets.push({
-            file: file.name,
-            url,
-            page: i,
-            label: "Source page",
-            score: 0,
-          });
-        page.cleanup();
+        try {
+          trace.stage = "text";
+          try {
+            const content = await page.getTextContent();
+            pages[i - 1] = content.items.flatMap((t) =>
+              "str" in t && t.str.trim()
+                ? [
+                    {
+                      text: t.str.trim(),
+                      x: t.transform[4],
+                      y: t.transform[5],
+                      w: t.width,
+                    },
+                  ]
+                : [],
+            );
+          } catch (e) {
+            note(e);
+          }
+          if (i <= 24) {
+            trace.stage = "operators";
+            try {
+              sheets[i - 1] = await inspectPage(
+                page,
+                pages[i - 1],
+                file.name,
+                url,
+                trace,
+              );
+            } catch (e) {
+              note(e);
+            }
+          }
+        } finally {
+          page.cleanup();
+        }
       }
+      trace.page = undefined;
       progress({ message: "Matching model labels and table columns…" });
       const text = pages
         .flat()
         .map((c) => c.text)
         .join(" ");
-      const result = identify(text);
-      let records = analyze(pages, file.name, url);
+      let result,
+        records: RecordSet[] = [];
+      trace.stage = "identity";
+      try {
+        result = identify(text);
+      } catch (e) {
+        note(e);
+      }
+      trace.stage = "extraction";
+      try {
+        records = analyze(pages, file.name, url);
+      } catch (e) {
+        note(e);
+      }
       const target = sheets.find((s) => s.ocr);
-      let issue = "";
-      if (target && !records.some((r) => r.asset)) {
+      if (target && !records.some((r) => r.asset || r.fields.length)) {
+        trace.page = target.page;
         progress({
-          message: "Reading outlined text locally · page " + target.page,
+          message: "Local OCR · page " + target.page + " · remove to cancel",
         });
         try {
-          const o = await (await import("./recognize")).recognizer();
-          try {
-            const words = await o.scan(await pdf.getPage(target.page));
-            pages[target.page - 1] = words;
-            records = analyze(pages, file.name, url);
-            issue =
-              "Local OCR on p. " +
+          trace.stage = "ocr-init";
+          const { recognize } = await import("./recognize");
+          trace.stage = "page";
+          const words = await recognize(
+            await pdf.getPage(target.page),
+            trace,
+            signal,
+          );
+          trace.stage = "extraction";
+          pages[target.page - 1] = words;
+          const revised = analyze(pages, file.name, url);
+          if (revised.length) records = revised;
+          issues.push(
+            "Local OCR on p. " +
               target.page +
-              " only. Check readings against the original. Other outlined pages are visual evidence.";
-          } finally {
-            await o.close();
-          }
-        } catch {
-          issue = "OCR unavailable. Inspect the original pages.";
+              " only. Check readings against the original. Other scanned or outlined pages are visual evidence.",
+          );
+        } catch (e) {
+          note(e);
+          issues.push(
+            "PDF opened. Text recognition is incomplete. Inspect the original pages.",
+          );
         }
       }
-      progress({ message: "Preparing workspace…" });
-      if (
-        !records.length &&
-        sheets.some((s) => s.score > 0) &&
-        (!text ||
-          /schematic|diagram|drawing|datasheet|technical specification/i.test(
-            text,
-          ))
-      ) {
-        records = [
-          {
-            file: file.name,
-            url,
-            asset: "",
-            model: "Unidentified product",
-            maker: "",
-            category: "",
-            family: "",
-            type: "Visual document",
-            version: "",
-            fields: [],
-            ambiguities: ["No reliable readings. Inspect the original pages."],
-          },
-        ];
-      }
+      signal.throwIfAborted();
+      trace.page = undefined;
+      trace.stage = "workspace";
+      const fallback: RecordSet = {
+        file: file.name,
+        url,
+        asset: "",
+        model: "Unidentified product",
+        maker: "",
+        category: "",
+        family: "",
+        type: "Visual document",
+        version: "",
+        fields: [],
+        sheets,
+        ambiguities: [
+          "No reliable readings. Inspect the original pages.",
+          ...issues,
+        ],
+      };
       for (const r of records) {
         r.sheets = sheets;
-        if (issue) r.ambiguities.push(issue);
+        r.ambiguities.push(...issues);
       }
-
+      if (
+        !records.length &&
+        (issues.length ||
+          (sheets.some((s) => s.score > 0) &&
+            (!text ||
+              /schematic|diagram|drawing|datasheet|technical specification/i.test(
+                text,
+              ))))
+      )
+        records = [fallback];
+      const message = records.length
+        ? records
+            .map((r) => r.model + " · " + r.fields.length + " readings")
+            .join(" / ")
+        : (result?.matches.length ?? 0) > 1
+          ? "Multiple possible matches"
+          : result?.matches.length
+            ? "Family only · exact model or readings uncertain"
+            : "No clear technical evidence. Inspect the source pages.";
       progress({
         result,
         records,
-        message: records.length
-          ? records
-              .map((r) => r.model + " · " + r.fields.length + " readings")
-              .join(" / ")
-          : !text
-            ? "No readable text or usable visual evidence"
-            : result.matches.length > 1
-              ? "Multiple possible matches"
-              : result.matches.length
-                ? "Family only · exact model or readings uncertain"
-                : "No clear technical evidence. Try a specification or drawing.",
+        fallback,
+        message: [message, ...issues].join(" "),
       });
-    } finally {
-      await task.destroy();
-    }
-  } catch (e) {
-    progress({
-      message:
-        e instanceof Error && e.name === "PasswordException"
-          ? "Password protected. Choose an unlocked copy."
-          : "Unable to read PDF. Check for damage or try another file.",
     });
+  } catch (e) {
+    if (!signal.aborted) progress({ message: trace.issue(e) });
   }
 }
 export async function report(
