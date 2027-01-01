@@ -1,4 +1,10 @@
-# Visual review · Pass 04
+# Document workflows · Pass 05
+
+[Single fan](screens/upload-single.png) · [Paired ratings](screens/upload-fans.png) · [Depth](screens/upload-depth.png) · [Pump catalogue](screens/upload-pump.png) · [Matched flow](screens/upload-head.png) · [LONGi bins](screens/upload-solar.png) · [Taycan documents](screens/upload-car.png) · [Exported report](upload.pdf)
+
+These captures use renamed manufacturer PDFs from the [validation manifest](MANUFACTURERS.md).
+
+## Visual review · Pass 04
 
 [Entry](screens/entry.png) · [Earlier Taycan](screens/taycan-before.png) · [New Taycan](screens/taycan.png) · [Multiview PDF](example.pdf)
 

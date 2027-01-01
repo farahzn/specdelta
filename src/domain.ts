@@ -19,6 +19,9 @@ const field = z.object({
   kind: z
     .enum([
       "Geometric",
+      "Electrical",
+      "Mechanical",
+      "Other",
       "Performance",
       "Material",
       "Assembly",
@@ -33,6 +36,9 @@ const field = z.object({
   description: z.string().min(1).optional(),
   status,
   conditions: z.string().optional(),
+  label: z.string().optional(),
+  model: z.string().optional(),
+  normalized: z.object({ unit: z.string(), value: z.number() }).optional(),
   conflict: z.boolean().optional(),
   source: z
     .object({
@@ -41,6 +47,8 @@ const field = z.object({
       page: z.string(),
       text: z.string(),
       method: z.string(),
+      x: z.number().optional(),
+      y: z.number().optional(),
     })
     .optional(),
 });
@@ -100,6 +108,9 @@ export function compare(a?: Field, b?: Field) {
 }
 export const vocabulary = {
   Geometric: { color: "#c5520a", symbol: "↔" },
+  Electrical: { color: "#2357be", symbol: "V" },
+  Mechanical: { color: "#426888", symbol: "M" },
+  Other: { color: "#526077", symbol: "Δ" },
   Performance: { color: "#215be2", symbol: "Δ" },
   Material: { color: "#79589e", symbol: "M" },
   Assembly: { color: "#536786", symbol: "A" },
@@ -112,7 +123,11 @@ export type Kind = keyof typeof vocabulary;
 export function classify(a?: Field, b?: Field) {
   const result = compare(a, b);
   const verified = [a, b].every(
-    (v) => v?.status === "Verified reference" && v.source,
+    (v) =>
+      (v?.status === "Verified reference" ||
+        v?.status === "Extracted from uploaded document") &&
+      v.source &&
+      !v.conflict,
   );
   const presence = (a ?? b)?.kind;
   let kind: Kind = "Unverified";
@@ -124,7 +139,8 @@ export function classify(a?: Field, b?: Field) {
     (result === "Added" || result === "Removed") &&
     presence === result &&
     (a ?? b)?.source &&
-    (a ?? b)?.status === "Verified reference"
+    ((a ?? b)?.status === "Verified reference" ||
+      (a ?? b)?.status === "Extracted from uploaded document")
   )
     kind = result;
   const represented =
@@ -135,10 +151,11 @@ export function classify(a?: Field, b?: Field) {
   const documented = kind !== "Unchanged" && kind !== "Unverified";
   if (documented) methods.push("Changes only");
   if (represented) methods.push("Side by side", "Overlay", "Reveal");
-  if (kind === "Performance") methods.push("Performance");
+  const rating = kind === "Performance" || kind === "Electrical";
+  if (rating) methods.push("Performance");
   const visual = represented
     ? "Dimension"
-    : kind !== "Performance"
+    : !rating
       ? "Annotation"
       : ["s", "min", "h"].includes(b!.unit)
         ? "Duration"
@@ -163,7 +180,7 @@ export function classify(a?: Field, b?: Field) {
     geometryStatus: represented ? "Documented dimension" : "Illustrative",
     recommended: represented
       ? "Side by side"
-      : kind === "Performance"
+      : rating
         ? "Performance"
         : documented
           ? "Changes only"
@@ -179,6 +196,30 @@ export function classify(a?: Field, b?: Field) {
   };
 }
 
+export function pairFields(first: Field[], second: Field[]) {
+  const rows = Array.from(new Set([...first, ...second].map((f) => f.id))).map(
+    (key) => {
+      const before = first.find((f) => f.id === key),
+        after = second.find((f) => f.id === key),
+        f = (before ?? after)!;
+
+      const analysis = classify(before, after);
+      return {
+        ...f,
+        before,
+        after,
+        ...analysis,
+        change:
+          f.status === "Extracted from uploaded document" &&
+          (!before || !after) &&
+          !analysis.documented
+            ? "No paired reading"
+            : compare(before, after).replace("Changed · ", ""),
+      };
+    },
+  );
+  return rows;
+}
 function product(
   id: string,
   name: string,
@@ -212,22 +253,8 @@ function product(
   const term = meta.relationship.startsWith("Variant")
     ? "Difference"
     : "Change";
-  const rows = Array.from(
-    new Set([...a.fields, ...b.fields].map((f) => f.id)),
-  ).map((key) => {
-    const before = a.fields.find((f) => f.id === key),
-      after = b.fields.find((f) => f.id === key),
-      f = (before ?? after)!;
-    if (!parts[f.component]) throw Error("Missing component");
-    const analysis = classify(before, after);
-    return {
-      ...f,
-      before,
-      after,
-      ...analysis,
-      change: compare(before, after).replace("Changed · ", ""),
-    };
-  });
+  const rows = pairFields(a.fields, b.fields);
+  if (rows.some((r) => !parts[r.component])) throw Error("Missing component");
   return {
     id,
     name,

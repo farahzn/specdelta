@@ -4,7 +4,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { build } from "./models";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { products, vocabulary, type Kind } from "./domain";
+import { products, vocabulary, type Kind, type Product } from "./domain";
 export type View = {
   revision?: number;
   layout?: string;
@@ -22,6 +22,7 @@ export async function create(
   host: HTMLElement,
   id: string,
   pick: (name: string) => void,
+  dataset?: Product,
 ) {
   const body =
     id === "taycan"
@@ -50,11 +51,31 @@ export async function create(
   light.position.set(-4, 7, 3);
   const rim = new T.DirectionalLight(0xe4efff, 1.27);
   rim.position.set(4, 3, -6);
-  const root = build(id, body);
-  const drawing = products
-    .find((product) => product.id === id)
-    ?.rows.some((row) => row.geometry === "Drawing" && row.documented);
-  const originals = drawing ? [...build(id, body, 0).children] : [];
+  const data = dataset ?? products.find((p) => p.id === id);
+  const drawing = data?.rows.some(
+    (row) =>
+      row.geometry === "Drawing" &&
+      row.geometryStatus === "Documented dimension",
+  );
+  function assembly(i: number) {
+    const fromFile = dataset && !dataset.url;
+    const index = fromFile && dataset.labels.length === 1 ? 0 : i;
+    const dimensions: Record<string, number> = {};
+    if (fromFile)
+      for (const row of dataset.rows) {
+        const f = index === 0 ? row.before : row.after;
+        if (f?.geometry === "Drawing" && f.value)
+          dimensions[f.parameter === "Overall length" ? "length" : "shaft"] =
+            f.value;
+      }
+    const variant =
+      fromFile && id === "pump"
+        ? Number(dataset.labels[index] === "F 50/200A")
+        : index;
+    return build(id, body, variant, dimensions);
+  }
+  const root = assembly(1);
+  const originals = drawing ? [...assembly(0).children] : [];
   if (drawing) {
     for (const g of root.children) g.userData.variant = 1;
     for (const g of originals) {
@@ -83,15 +104,11 @@ export async function create(
   const pin = document.createElement("div");
   pin.className = "pin";
   host.append(pin);
-  const depth = products
-    .find((product) => product.id === id)
-    ?.rows.find((row) => row.geometryStatus === "Documented dimension");
-  const frame =
-    depth?.geometry === "Frame depth"
-      ? root.getObjectByName(depth.component)
-      : undefined;
-  const thin = depth?.before?.value ?? 0,
-    thick = depth?.after?.value ?? 1;
+  const depth = data?.rows.find((r) => r.geometry === "Frame depth");
+  const frame = depth ? root.getObjectByName(depth.component) : undefined;
+  // The authored housing is 25 mm deep. Both transforms use its native scale.
+  const thin = depth?.before?.geometry ? (depth.before.value ?? 25) : 25;
+  const thick = depth?.after?.geometry ? (depth.after.value ?? 25) : thin;
   const overlay = new T.Group();
   if (drawing) {
     for (const g of originals) {
@@ -133,19 +150,19 @@ export async function create(
       [-0.78, 0.74, -thin / 30],
       [-0.78, 0.74, -thick / 30],
       [-0.78, 0.74, -thick / 30],
-      [-0.78, 0.74 + delta * 0.22, -0.77],
+      [-0.78, 0.74 + delta * 0.22, -thick / 30 + delta * 0.19],
       [-0.78, 0.74, -thick / 30],
-      [-0.78, 0.74 - delta * 0.22, -0.77],
-      [-0.78, 0.74, -0.5],
-      [-0.78, 0.81, -0.56],
-      [-0.78, 0.74, -0.5],
-      [-0.78, 0.67, -0.56],
+      [-0.78, 0.74 - delta * 0.22, -thick / 30 + delta * 0.19],
+      [-0.78, 0.74, -thin / 30],
+      [-0.78, 0.81, -thin / 30 - delta * 0.19],
+      [-0.78, 0.74, -thin / 30],
+      [-0.78, 0.67, -thin / 30 - delta * 0.19],
     ];
     for (const z of [-thin / 30, -thick / 30])
       path.push([-0.78, -2.16, z], [-0.78, 2.16, z]);
     const guide = new T.LineSegments(
       new T.BufferGeometry().setFromPoints(
-        path.map((v) => new T.Vector3(v[0], v[1], v[2] / 0.6)),
+        path.map((v) => new T.Vector3(v[0], v[1], v[2] / (thin / 25))),
       ),
       new T.LineBasicMaterial({
         color: 0x1558d9,
@@ -155,7 +172,7 @@ export async function create(
     );
     guide.renderOrder = 12;
     overlay.add(guide);
-    overlay.scale.z = 0.6;
+    overlay.scale.z = thin / 25;
     root.add(overlay);
   }
   const shade = new T.Mesh(
@@ -190,7 +207,7 @@ export async function create(
             (state.solo
               ? g.name === state.part
               : !state.hidden.includes(g.name));
-    if (frame) frame.scale.z = i === 0 ? thin / thick : 1;
+    if (frame) frame.scale.z = (i === 0 ? thin : thick) / 25;
   };
   const draw = () => {
     const w = canvas.clientWidth,
