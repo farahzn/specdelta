@@ -36,6 +36,7 @@ const field = z.object({
   description: z.string().min(1).optional(),
   status,
   conditions: z.string().optional(),
+  testSetup: z.string().optional(),
   label: z.string().optional(),
   model: z.string().optional(),
   normalized: z.object({ unit: z.string(), value: z.number() }).optional(),
@@ -70,6 +71,12 @@ export function compare(a?: Field, b?: Field) {
   if (!a) return "Added";
   if (!b) return "Removed";
   if (a.conflict || b.conflict) return "Conflicting evidence";
+  if (
+    a.component !== b.component ||
+    a.kind !== b.kind ||
+    a.testSetup !== b.testSetup
+  )
+    return "Not comparable";
   if (a.description || b.description) {
     if (
       !a.description ||

@@ -32,3 +32,9 @@ The navigator, annotations, inspector and report share the selected field. Bars 
 ## Dimensioned assemblies
 
 The pump builder reads dimensions from the same fields as the inspector. Both groups use 0.008 scene units per millimetre. The common viewer selects the visible variant for each render pass and pick, with one camera for both halves. Overlay projects edges of the first component onto the second. The fan retains its simpler single-axis transform. Textual material and assembly values use descriptions with no numeric delta. The PDF, navigator and inspector share the same formatting and evidence.
+
+## Pass 05.1 · Comparing different rating definitions
+
+A common column reader uses the horizontal positions of identified headers and reorders values by role. Page boundaries clear header state. This keeps the two adaptor configurations, PWM duty and tolerance, and flow and pressure columns independent. Performance fields use neutral quantity names for pairing. Adaptor, pad, PWM and curve variants retain separate identifiers. General table headings supply their tolerance. The measurement note retains page evidence and contributes a separate testSetup value to comparison.
+
+The shared comparator checks component, kind, test setup, units and rating conditions before arithmetic. Different conditions stay visible under each value. The comparison puts documented changes first, followed by paired readings needing review. Geometry still requires the nominal frame field. The model recognizer does not depend on filenames, page indices, expected measurements or fixture IDs.

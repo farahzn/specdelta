@@ -380,7 +380,7 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.5.0-alpha</h2>
+          <h2>specdelta. / 0.5.1-alpha</h2>
           <p>
             Explore technical changes visually. Drag to orbit, right-drag to pan
             and scroll to zoom. Select a part in the model or structure.
@@ -1038,7 +1038,8 @@ function Workspace({
           {revision === 2 && (
             <>
               <h3>
-                {changes.length} {p.term.toLowerCase()}s · {targets.length}{" "}
+                {changes.length} {p.term.toLowerCase()}
+                {changes.length === 1 ? "" : "s"} · {targets.length}{" "}
                 {targets.length === 1 ? "assembly" : "assemblies"}
               </h3>
               <div className="jump">
@@ -1090,7 +1091,15 @@ function Workspace({
                     {doc && r.kind === "Unverified" && !r.conflict
                       ? (r.before ?? r.after)?.kind
                       : r.kind}{" "}
-                    · {r.conditions ?? r.component}
+                    ·{" "}
+                    {doc &&
+                    r.before &&
+                    r.after &&
+                    r.before.conditions !== r.after.conditions
+                      ? revision === 2
+                        ? "Different rating conditions"
+                        : (revision === 0 ? r.before : r.after).conditions
+                      : (r.conditions ?? r.component)}
                     {r.geometry === "Drawing" &&
                       " · " + r.source?.page.split(" · ")[0]}
                   </small>
@@ -1100,6 +1109,14 @@ function Workspace({
                         <div key={i}>
                           <small>{p.labels[i]}</small>
                           <code>{f ? format(f) : "—"}</code>
+                          {doc &&
+                            revision === 2 &&
+                            f &&
+                            r.before &&
+                            r.after &&
+                            r.before.conditions !== r.after.conditions && (
+                              <small>{f.conditions}</small>
+                            )}
                           {f && (
                             <small>
                               {f.status === "Verified reference"
@@ -1223,6 +1240,7 @@ function Citation({ field }: { field: Product["rows"][number]["before"] }) {
         </a>
         {s.text}
         {field?.conditions && <small>{field.conditions}</small>}
+        {field?.testSetup && <small>{field.testSetup}</small>}
         <PagePreview url={s.url} page={s.page} />
       </span>
     )

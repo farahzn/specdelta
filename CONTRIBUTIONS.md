@@ -28,3 +28,7 @@ Farah Zainab defined the product direction, manufacturer benchmarks, implementat
 OpenAI Codex audited the prior import path, collected and checked manufacturer documents, implemented the layout readers, comparison integration, evidence preview and export changes, ran automated tests and prepared the review materials. This record does not attribute generated code or automated test execution to Farah.
 
 Farah Zainab requested release acceptance with both short and detailed Noctua specifications. Codex extended the PDF reader and regression tests to distinguish form factor, padded dimensions, maximum ratings and typical input across printed specification layouts.
+
+## Pass 05.1 · Mixed document formats
+
+Farah Zainab reported the production failure, supplied the original acceptance pair, identified the relevant tables and measurement conditions, and specified the expected readings and semantic constraints. Codex reproduced the conflicting frame depths and missing performance fields, revised the column and comparison logic, and implemented field, browser and report checks. The manufacturer PDFs remain private.

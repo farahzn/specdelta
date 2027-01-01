@@ -66,3 +66,26 @@ The sheet lists battery capacity without the explicit gross qualifier used in th
 Also tested Chromium A4 PDF prints of the [official NF-A12x25 PWM specification page](https://www.noctua.at/en/products/nf-a12x25-pwm/specifications) with the extended tables collapsed and expanded. These are local prints of manufacturer HTML. No separately supplied detailed PDF was available for byte-for-byte testing.
 
 The expanded print returned the same nine selected readings as n25.pdf. The collapsed print returned eight. Typical input of 1.2 W is excluded from maximum input. Only the expanded electrical table supplies 1.68 W. The nominal 25 mm depth excludes pads (27 mm fitted). LNA speed of 1700 rpm is separate from the 2000 rpm maximum. The printed speed does not state the same tolerance as the short sheet, so the mixed-format pair retains both readings without deriving a matched speed change. Other exports may wrap labels differently or omit collapsed text.
+
+## Pass 05.1 · Private mixed-format acceptance
+
+The primary fixtures are the original one-page NF-A12x15 PWM infosheet and the eight-page NF-A12x25 PWM Product specifications (YST edition 2.0, 20 June 2018), supplied by the tester. Keep local copies outside the repository as slim.pdf and detailed.pdf. The previous website prints remain secondary checks. These are different models, not revisions.
+
+| Reading | Slim infosheet p. 1 | Detailed specification | Interpretation |
+|---|---|---|---|
+| Nominal size (mm) | 120 × 120 × 15 | 120 × 120 × 25, p. 2 | +10 mm depth. The slim sheet lists product dimensions without specifying pad state. Compare published form factors only. |
+| Bearing | SSO2 | SSO2, p. 3 | Same designation |
+| Speed (rpm) | 1850 ±10% | 2000, p. 7 | Maximum without adaptor versus general performance |
+| Airflow (m³/h) | 94.2 | 102.1, p. 7 | Same distinction |
+| Acoustic noise (dB(A)) | 23.9 | 22.6, p. 7 | Same distinction |
+| Static pressure (mm H₂O) | 1.53 | 2.34, p. 7 | Same distinction |
+| Input (W) | Maximum 1.56 | Rated 1.68 ±10%, p. 4 | Separate parameters |
+
+The general table heading states ±10%. Page 8 specifies five minutes of operation at 25 °C and 65% humidity, mounted vertically in free air. The slim sheet does not establish a matching test setup. The inspector pairs the four performance metrics for review and suppresses numerical changes. Only nominal depth drives the comparison controls.
+
+- Slim p. 1 keeps the L.N.A. column separate (1400 rpm, 70.8 m³/h, 16.8 dB(A), 0.90 mm H₂O). Packaging is excluded.
+- Detailed p. 2 records the padded envelope separately (27 mm depth). Page 3 associates PBT ABS GF30 with the frame and LCP GF30 with the impeller. Page 4 preserves motor configuration, voltage range, starting voltage, rated voltage, current and power.
+- Page 6 retains stop and the five numeric PWM speeds with tolerances. Page 7 yields five paired curve points from the numeric table. Chart ticks are excluded. There is no curve interpolation.
+- Both private documents have a text layer. No OCR or manufacturer file redistribution. The parser covers selected English label patterns, aligned cells and section headers. It does not interpret arbitrary drawings, digitize charts or extract every safety and environmental statement.
+
+Set SPECDELTA_FIXTURES to the private folder. Run `node tests/manufacturer.mjs --acceptance` for field, page and comparison assertions. With a production preview on port 4173 run `node tests/uploads.mjs --acceptance` for Chromium checks and a local comparison.pdf in that folder. Tests use anonymous filenames. Values in the test suite serve only as expectations.

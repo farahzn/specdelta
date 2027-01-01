@@ -1,6 +1,8 @@
 # specdelta.
 
-**See what changed.** 0.5.0-alpha · Visual engineering change intelligence
+**See what changed.** 0.5.1-alpha · Visual engineering change intelligence
+
+[Pass 05.1 mixed-format acceptance and limitations](docs/MANUFACTURERS.md#pass-051--private-mixed-format-acceptance)
 
 [Entry](docs/screens/entry.png) · [Taycan](docs/screens/taycan.png) · [Noctua](docs/screens/noctua.png) · [Hi-MO 9](docs/screens/longi.png) · [Pedrollo F](docs/screens/pump.png) · [Pump PDF](docs/pump.pdf) · [Example PDF](docs/example.pdf)
 

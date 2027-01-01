@@ -64,7 +64,22 @@ function fixture(lines) {
   return Buffer.from(doc.output("arraybuffer"));
 }
 try {
-  if (root) {
+  if (process.argv.includes("--acceptance")) {
+    for (const pair of [["slim","detailed"],["detailed","slim"]]) {
+      const text=await upload(...pair);
+      for(const value of ["NF-A12x15 PWM","NF-A12x25 PWM","1850 rpm","2000 rpm","94.2 m³/h","102.1 m³/h","23.9 dB(A)","22.6 dB(A)","1.53 mmH2O","2.34 mmH2O","General performance","Maximum · without adaptor","65% humidity","27 mm"])
+        assert(text.includes(value),value);
+      assert.equal(await p.locator(".spec").filter({hasText:"Not comparable"}).count(),4);
+      await click("Side by side");
+      if(pair[0]==="slim"){
+        const report=await pdf(root+"/comparison.pdf");
+        for(const value of ["1850 rpm","2000 rpm","Not comparable","+10 mm","65% humidity","2.34 mmH2O"])
+          assert(report.includes(value),value);
+      }
+    }
+    assert.deepEqual(errors,[]);
+    console.log("Private uploads passed");
+  } else if (root) {
     assert.match(await upload("n15"), /1850 rpm/);
     assert.equal(
       await p.getByRole("button", { name: "Compare", exact: true }).count(),
@@ -112,10 +127,10 @@ try {
     );
     assert(
       text.includes(speed + " rpm") &&
-        !text.includes("999 rpm") &&
+        text.includes("999 rpm") && text.includes("L.N.A.") &&
         !text.includes("94.2"),
     );
-    assert.equal(await p.locator(".spec").count(), 1);
+    assert.equal(await p.locator(".spec").count(), 2);
     const report = await pdf("/tmp/changed-" + speed + ".pdf");
     assert(
       report.includes(speed + " rpm") &&
