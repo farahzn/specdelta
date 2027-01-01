@@ -65,6 +65,7 @@ export async function report(
   views: { mode: string; image: string }[],
   comparison: boolean,
   evidence: boolean,
+  activeField?: string,
 ) {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ compress: true, unit: "pt", format: "a4" });
@@ -104,7 +105,9 @@ export async function report(
   );
   line(context.slice(0, 160));
   const rows = p.rows.filter((r) => !part || r.component === part);
-  const delta = rows.find((r) => r.change.startsWith("Changed"));
+  const delta =
+    rows.find((r) => r.documented && r.id === activeField) ??
+    rows.find((r) => r.documented);
   for (const { image, mode } of views) {
     const { width, height } = pdf.getImageProperties(image);
     const scale = Math.min(510 / width, 262 / height);
@@ -127,7 +130,9 @@ export async function report(
       true,
     );
     y += 12;
-    if (delta && comparison)
+    if (mode === "Geometry")
+      line(p.labels.join("   /   ") + " · bare frame depth, equal scale", 10);
+    else if (delta && comparison)
       line(
         delta.component +
           " / " +
@@ -143,6 +148,27 @@ export async function report(
         "#2856da",
       );
   }
+  if (comparison && delta) {
+    room(126);
+    line(delta.kind + " · " + delta.parameter, 13, true);
+    line(delta.conditions ?? delta.component, 10);
+    const bars = delta.visual === "Bars" || delta.visual === "Duration";
+    for (const [i, f] of [delta.before, delta.after].entries()) {
+      if (bars) {
+        pdf.setFillColor("#eaf0f6").rect(215, y - 8, 322, 8, "F");
+        pdf
+          .setFillColor(i ? "#2856da" : "#687c96")
+          .rect(215, y - 8, 322 * delta.scale[i], 8, "F");
+      }
+      line(p.labels[i] + "   " + format(f), 11, true);
+    }
+    line(
+      p.term + " · " + delta.change + (bars ? "   /   Zero baseline" : ""),
+      10,
+      true,
+      "#2856da",
+    );
+  }
   room(85);
   line("Reference specifications", 14, true);
   if (!rows.length) line("No specifications available for this component.");
@@ -153,7 +179,7 @@ export async function report(
       );
       y += 23;
     };
-    const header = () => table(["Parameter", ...p.labels, "Difference"]);
+    const header = () => table(["Parameter", ...p.labels, p.term]);
     room(48);
     header();
     for (const r of rows) {
@@ -171,7 +197,9 @@ export async function report(
     for (const r of rows)
       if (r.before?.source)
         line(
-          r.parameter +
+          r.kind +
+            " · " +
+            r.parameter +
             " · " +
             r.before.status +
             " / " +

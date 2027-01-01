@@ -1,6 +1,6 @@
 # specdelta.
 
-**See what changed.** 0.2.0-alpha · Visual engineering change intelligence
+**See what changed.** 0.3.0-alpha · Visual engineering change intelligence
 
 [Entry](docs/screens/entry.png) · [Taycan](docs/screens/taycan.png) · [Noctua](docs/screens/noctua.png) · [Hi-MO 9](docs/screens/longi.png) · [Example PDF](docs/example.pdf)
 
@@ -10,7 +10,7 @@ Drag to orbit, right-drag to pan and scroll to zoom. Pick parts in the model or 
 
 All geometry is illustrative. Differences describe the supplied numbers only. See [research](research) and [implementation status](docs/IMPLEMENTATION_STATUS.md) before interpreting them. Documents are processed in browser memory. One local preset per family stores selection, mode and comparison tab. Return home and use the trash button to delete it. Reports may contain the uploaded filename.
 
-Compare offers synchronized side-by-side views, a draggable reveal and a filter for changed assemblies. The Noctua example also supports a depth overlay. Review the [qualification notes](docs/QUALIFICATION.md) and [visual comparisons](docs/REVIEW.md).
+Use the arrows above the model to step through documented differences. The star marks the recommended view. Performance links a rating to its assembly and sources. Changes only highlights one field at a time. Noctua also offers equal-scale side-by-side views, a draggable reveal and an overlay for bare frame depth. Review the [qualification notes](docs/QUALIFICATION.md) and [visual comparisons](docs/REVIEW.md).
 
 ## Run locally
 

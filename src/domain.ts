@@ -16,6 +16,17 @@ export const status = z.enum([
 const field = z.object({
   id: z.string(),
   parameter: z.string(),
+  kind: z
+    .enum([
+      "Geometric",
+      "Performance",
+      "Material",
+      "Assembly",
+      "Added",
+      "Removed",
+    ])
+    .optional(),
+  geometry: z.literal("Frame depth").optional(),
   component: z.string(),
   unit: z.string(),
   value: z.number().nullable(),
@@ -72,6 +83,87 @@ export function compare(a?: Field, b?: Field) {
       : "")
   );
 }
+export const vocabulary = {
+  Geometric: { color: "#c5520a", symbol: "↔" },
+  Performance: { color: "#215be2", symbol: "Δ" },
+  Material: { color: "#79589e", symbol: "M" },
+  Assembly: { color: "#536786", symbol: "A" },
+  Added: { color: "#008579", symbol: "+" },
+  Removed: { color: "#bf263f", symbol: "−" },
+  Unchanged: { color: "#748194", symbol: "=" },
+  Unverified: { color: "#767676", symbol: "?" },
+};
+export type Kind = keyof typeof vocabulary;
+export function classify(a?: Field, b?: Field) {
+  const result = compare(a, b);
+  const verified = [a, b].every(
+    (v) => v?.status === "Verified reference" && v.source,
+  );
+  const presence = (a ?? b)?.kind;
+  let kind: Kind = "Unverified";
+  if (verified && result === "Unchanged") kind = "Unchanged";
+  if (verified && result.startsWith("Changed") && a?.kind === b?.kind)
+    kind = a?.kind ?? "Unverified";
+  // A missing reading alone never establishes an assembly addition or removal.
+  if (
+    (result === "Added" || result === "Removed") &&
+    presence === result &&
+    (a ?? b)?.source &&
+    (a ?? b)?.status === "Verified reference"
+  )
+    kind = result;
+  const represented =
+    kind === "Geometric" &&
+    a?.geometry === "Frame depth" &&
+    b?.geometry === a.geometry;
+  const methods = ["Model"];
+  const documented = kind !== "Unchanged" && kind !== "Unverified";
+  if (documented) methods.push("Changes only");
+  if (represented) methods.push("Side by side", "Overlay", "Reveal");
+  if (kind === "Performance") methods.push("Performance");
+  const visual = represented
+    ? "Dimension"
+    : kind !== "Performance"
+      ? "Annotation"
+      : ["s", "min", "h"].includes(b!.unit)
+        ? "Duration"
+        : ["kWh", "Wh", "kW", "W", "m³/h"].includes(b!.unit)
+          ? "Bars"
+          : b!.unit === "%"
+            ? "Percentage"
+            : "Numbers";
+  const x = a?.value == null ? null : normalize(a.unit, a.value).value;
+  const y = b?.value == null ? null : normalize(b.unit, b.value).value;
+  const diff =
+    x !== null &&
+    y !== null &&
+    (result === "Unchanged" || result.startsWith("Changed"))
+      ? y - x
+      : null;
+  return {
+    kind,
+    documented,
+    methods,
+    visual,
+    geometryStatus: represented ? "Documented dimension" : "Illustrative",
+    recommended: represented
+      ? "Side by side"
+      : kind === "Performance"
+        ? "Performance"
+        : documented
+          ? "Changes only"
+          : "Model",
+    absolute: diff === null ? null : round(diff / normalize(b!.unit, 1).value),
+    percentage:
+      diff !== null && x !== null && x > 0 && b?.unit !== "dB(A)"
+        ? round((diff / x) * 100)
+        : null,
+    scale: [x ?? 0, y ?? 0].map(
+      (v) => Math.max(0, v) / Math.max(x ?? 0, y ?? 0, Number.EPSILON),
+    ),
+  };
+}
+
 function product(
   id: string,
   name: string,
@@ -102,6 +194,9 @@ function product(
       verification: z.enum(["Unverified", "Reviewed"]),
     })
     .parse(get("changes"));
+  const term = meta.relationship.startsWith("Variant")
+    ? "Difference"
+    : "Change";
   const rows = Array.from(
     new Set([...a.fields, ...b.fields].map((f) => f.id)),
   ).map((key) => {
@@ -109,7 +204,14 @@ function product(
       after = b.fields.find((f) => f.id === key),
       f = (before ?? after)!;
     if (!parts[f.component]) throw Error("Missing component");
-    return { ...f, before, after, change: compare(before, after) };
+    const analysis = classify(before, after);
+    return {
+      ...f,
+      before,
+      after,
+      ...analysis,
+      change: compare(before, after).replace("Changed · ", ""),
+    };
   });
   return {
     id,
@@ -120,6 +222,17 @@ function product(
     maker,
     parts,
     rows,
+    term,
+    layouts: [
+      "Model",
+      "Side by side",
+      "Overlay",
+      "Reveal",
+      "Changes only",
+      "Performance",
+    ].filter(
+      (name) => name === "Model" || rows.some((r) => r.methods.includes(name)),
+    ),
     labels: [a.label, b.label],
     ...meta,
     url:
@@ -133,7 +246,7 @@ export const products = [
     "taycan",
     "Porsche Taycan",
     "Automotive",
-    "Generation study · Turbo S & family",
+    "Generation comparison · Turbo S & family",
     /\btaycan\b/i,
     /\bporsche\b/i,
   ),

@@ -34,10 +34,8 @@ for (const [i, id] of ["taycan", "noctua", "longi"].entries()) {
   console.log("through screenshot ms", Date.now() - start);
   assert.equal((await page.locator(".spec").count()) >= 6, true);
   assert.equal(
-    await page
-      .getByRole("button", { name: "Overlay", exact: true })
-      .isEnabled(),
-    i === 1,
+    await page.getByRole("button", { name: "Overlay", exact: true }).count(),
+    i === 1 ? 1 : 0,
   );
   const visibility = page.locator(".node button[aria-label]").first();
   await visibility.click();
@@ -47,6 +45,19 @@ for (const [i, id] of ["taycan", "noctua", "longi"].entries()) {
   await click("Restore assembly");
   await click(i === 2 ? "635M" : i ? "A12x15" : "Gen 1");
   await click("Compare");
+  if (i === 1) {
+    await page.getByLabel("Dimensions", { exact: true }).uncheck();
+    await page.getByLabel("Dimensions", { exact: true }).check();
+  } else {
+    assert.equal(await page.getByRole("button", { name: "Reveal" }).count(), 0);
+    await page.waitForSelector(".reading");
+  }
+  await click("Performance comparison");
+  await show(id + "-performance");
+  await click(i ? "Next difference" : "Next change");
+  await show(id + "-next");
+  await click(i ? "Previous difference" : "Previous change");
+  await click("Model");
   await click("Zoom in");
   await click("Zoom out");
   await click("Expand");
@@ -66,13 +77,17 @@ for (const [i, id] of ["taycan", "noctua", "longi"].entries()) {
       ]) {
         await click(name);
         if (name === "Reveal")
-          await page.getByLabel("Reveal divider").fill("38");
+          await page.getByLabel("Reveal divider").fill("56");
         if (name === "Overlay")
           await page.getByLabel("Overlay opacity").fill("85");
         await show(name.replaceAll(" ", "-"));
       }
       await click("Model");
       await click("Reset view");
+      await click("Export report");
+      const download = page.waitForEvent("download", { timeout: 150000 });
+      await click("Download PDF");
+      await (await download).saveAs("docs/frame-comparison.pdf");
     }
   }
   if (!i) {
@@ -88,12 +103,13 @@ for (const [i, id] of ["taycan", "noctua", "longi"].entries()) {
     await click("Solid");
     await click("Changes only");
     await show("changes");
-    await click("Model");
+    await click("Performance comparison");
     await click("Export report");
     const dl = page.waitForEvent("download", { timeout: 150000 });
     await click("Download PDF");
     await (await dl).saveAs("docs/example.pdf");
   }
+  await click("Restore assembly");
   await click("Exploded view");
   await show(id + "-exploded");
   await page.selectOption("select", "Top");
@@ -161,6 +177,8 @@ for (const [width, height] of [
   await page.waitForSelector("canvas");
   await page.waitForSelector(".waiting", { state: "hidden" });
   await show("size" + width);
+  await click("Performance comparison");
+  await show("performance" + width);
   assert(
     await page.evaluate(
       () => document.documentElement.scrollWidth <= innerWidth,

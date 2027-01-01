@@ -8,14 +8,15 @@
       "value": 105,
       "unit": "kWh",
       "status": "Verified reference",
-      "conditions": "Performance Battery Plus · rounded",
+      "conditions": "Performance Battery Plus · gross",
       "source": {
         "title": "Porsche · 7 Feb 2024",
         "url": "https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html",
-        "page": "Performance Battery Plus · rounded",
+        "page": "Performance Battery Plus · gross",
         "text": "105 kWh",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "taycan-1",
@@ -24,14 +25,15 @@
       "value": 18,
       "unit": "min",
       "status": "Verified reference",
-      "conditions": "Taycan family · 15 °C",
+      "conditions": "Taycan family · 10–80% SOC at 15 °C",
       "source": {
         "title": "Porsche · 7 Feb 2024",
         "url": "https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html",
-        "page": "Taycan family · 15 °C",
+        "page": "Taycan family · 10–80% SOC at 15 °C",
         "text": "18 min",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "taycan-2",
@@ -40,14 +42,15 @@
       "value": 320,
       "unit": "kW",
       "status": "Verified reference",
-      "conditions": "800 V DC · +50 kW",
+      "conditions": "Taycan family · 800 V DC peak",
       "source": {
         "title": "Porsche · 7 Feb 2024",
         "url": "https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html",
-        "page": "800 V DC · +50 kW",
+        "page": "Taycan family · 800 V DC peak",
         "text": "320 kW",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "taycan-3",
@@ -56,14 +59,15 @@
       "value": 2.4,
       "unit": "s",
       "status": "Verified reference",
-      "conditions": "Turbo S sedan · 0.4 s quicker",
+      "conditions": "Turbo S sedan · standstill to 100 km/h",
       "source": {
         "title": "Porsche · 7 Feb 2024",
         "url": "https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html",
-        "page": "Turbo S sedan · 0.4 s quicker",
+        "page": "Turbo S sedan · standstill to 100 km/h",
         "text": "2.4 s",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "taycan-4",
@@ -72,14 +76,15 @@
       "value": 700,
       "unit": "kW",
       "status": "Verified reference",
-      "conditions": "Turbo S · Launch Control +140 kW",
+      "conditions": "Turbo S · Launch Control",
       "source": {
         "title": "Porsche · 7 Feb 2024",
         "url": "https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html",
-        "page": "Turbo S · Launch Control +140 kW",
+        "page": "Turbo S · Launch Control",
         "text": "700 kW",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "taycan-5",
@@ -88,14 +93,15 @@
       "value": 400,
       "unit": "kW",
       "status": "Verified reference",
-      "conditions": "Family · high-speed deceleration",
+      "conditions": "Taycan family · high-speed deceleration",
       "source": {
         "title": "Porsche · 7 Feb 2024",
         "url": "https://newsroom.porsche.com/en/2024/products/porsche-the-new-taycan-35190.html",
-        "page": "Family · high-speed deceleration",
+        "page": "Taycan family · high-speed deceleration",
         "text": "400 kW",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     }
   ]
 }

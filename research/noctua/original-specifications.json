@@ -15,7 +15,9 @@
         "page": "Bare frame · without pads",
         "text": "15 mm",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Geometric",
+      "geometry": "Frame depth"
     },
     {
       "id": "noctua-1",
@@ -31,7 +33,8 @@
         "page": "Speed range · maximum",
         "text": "1850 rpm",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "noctua-2",
@@ -47,7 +50,8 @@
         "page": "Free airflow rating",
         "text": "94.2 m³/h",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "noctua-3",
@@ -63,7 +67,8 @@
         "page": "Maximum static pressure",
         "text": "1.53 mm H2O",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "noctua-4",
@@ -79,7 +84,8 @@
         "page": "Typical · 12 V",
         "text": "1.27 W",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "noctua-5",
@@ -95,7 +101,8 @@
         "page": "Maximum · 12 V",
         "text": "1.56 W",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     },
     {
       "id": "noctua-6",
@@ -111,7 +118,8 @@
         "page": "Electrical specifications",
         "text": "12 V",
         "method": "Manufacturer web reference"
-      }
+      },
+      "kind": "Performance"
     }
   ]
 }
