@@ -1,0 +1,37 @@
+{
+  "label": "2023",
+  "fields": [
+    {
+      "id": "taycan-0",
+      "component": "Battery",
+      "parameter": "Gross capacity",
+      "unit": "kWh",
+      "value": 93.4,
+      "status": "Unverified"
+    },
+    {
+      "id": "taycan-1",
+      "component": "Battery",
+      "parameter": "Peak DC charging",
+      "unit": "kW",
+      "value": 270,
+      "status": "Unverified"
+    },
+    {
+      "id": "taycan-2",
+      "component": "Battery",
+      "parameter": "Charging time",
+      "unit": "min",
+      "value": null,
+      "status": "Unknown"
+    },
+    {
+      "id": "taycan-3",
+      "component": "Electric drive",
+      "parameter": "Drive output",
+      "unit": "kW",
+      "value": null,
+      "status": "Unknown"
+    }
+  ]
+}

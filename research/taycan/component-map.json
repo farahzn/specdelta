@@ -1,0 +1,42 @@
+{
+  "Body shell": {
+    "parent": "Body",
+    "purpose": "Streamlined exterior",
+    "geometry": "Illustrative"
+  },
+  "Cabin": {
+    "parent": "Body",
+    "purpose": "Passenger compartment and glazing",
+    "geometry": "Illustrative"
+  },
+  "Wheels": {
+    "parent": "Body",
+    "purpose": "Transfer torque to the road",
+    "geometry": "Illustrative"
+  },
+  "Chassis": {
+    "parent": "Platform",
+    "purpose": "Supports the body and powertrain",
+    "geometry": "Illustrative"
+  },
+  "Axles": {
+    "parent": "Platform",
+    "purpose": "Transmit torque to wheels",
+    "geometry": "Illustrative"
+  },
+  "Battery": {
+    "parent": "Platform",
+    "purpose": "Stores traction energy",
+    "geometry": "Illustrative"
+  },
+  "Electric drive": {
+    "parent": "Platform",
+    "purpose": "Converts electricity into torque",
+    "geometry": "Illustrative"
+  },
+  "Thermal system": {
+    "parent": "Platform",
+    "purpose": "Regulates pack temperature",
+    "geometry": "Illustrative"
+  }
+}

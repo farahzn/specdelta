@@ -1,0 +1,53 @@
+{
+  "label": "LR8-66HYD",
+  "fields": [
+    {
+      "id": "longi-0",
+      "component": "Cells",
+      "parameter": "Rated power",
+      "unit": "W",
+      "value": 655,
+      "status": "Unverified"
+    },
+    {
+      "id": "longi-1",
+      "component": "Cells",
+      "parameter": "Efficiency",
+      "unit": "%",
+      "value": 24.2,
+      "status": "Unverified"
+    },
+    {
+      "id": "longi-2",
+      "component": "Cells",
+      "parameter": "Half-cut cells",
+      "unit": "cells",
+      "value": 132,
+      "status": "Unverified"
+    },
+    {
+      "id": "longi-3",
+      "component": "Frame",
+      "parameter": "Length",
+      "unit": "mm",
+      "value": null,
+      "status": "Unknown"
+    },
+    {
+      "id": "longi-4",
+      "component": "Frame",
+      "parameter": "Width",
+      "unit": "mm",
+      "value": null,
+      "status": "Unknown"
+    },
+    {
+      "id": "longi-5",
+      "component": "Frame",
+      "parameter": "Module mass",
+      "unit": "kg",
+      "value": null,
+      "status": "Unknown"
+    }
+  ]
+}

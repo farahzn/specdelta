@@ -1,0 +1,29 @@
+{
+  "label": "Earlier",
+  "fields": [
+    {
+      "id": "charx-0",
+      "component": "Housing",
+      "parameter": "Installation depth",
+      "unit": "mm",
+      "value": null,
+      "status": "Unknown"
+    },
+    {
+      "id": "charx-1",
+      "component": "Mount",
+      "parameter": "Space saving",
+      "unit": "%",
+      "value": null,
+      "status": "Unknown"
+    },
+    {
+      "id": "charx-2",
+      "component": "Actuator",
+      "parameter": "Stroke",
+      "unit": "mm",
+      "value": null,
+      "status": "Unknown"
+    }
+  ]
+}

@@ -1,0 +1,37 @@
+{
+  "Housing": {
+    "parent": "Socket",
+    "purpose": "Protects internal connections",
+    "geometry": "Illustrative"
+  },
+  "Interface": {
+    "parent": "Socket",
+    "purpose": "Guides the Type 2 plug",
+    "geometry": "Illustrative"
+  },
+  "Contacts": {
+    "parent": "Socket",
+    "purpose": "Conduct power and signals",
+    "geometry": "Illustrative"
+  },
+  "Actuator": {
+    "parent": "Socket",
+    "purpose": "Locks the plug",
+    "geometry": "Illustrative"
+  },
+  "Rear assembly": {
+    "parent": "Socket",
+    "purpose": "Routes connections",
+    "geometry": "Illustrative"
+  },
+  "Mount": {
+    "parent": "Installation",
+    "purpose": "Fixes socket to panel",
+    "geometry": "Illustrative"
+  },
+  "Enclosure": {
+    "parent": "Installation",
+    "purpose": "Illustrates surrounding clearance",
+    "geometry": "Illustrative"
+  }
+}

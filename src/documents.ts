@@ -1,0 +1,182 @@
+// © 2027 Farah Zainab
+import { identify, format, type Product } from "./domain";
+import worker from "pdfjs-dist/build/pdf.worker.min.mjs?url";
+export type DocumentResult = {
+  key: string;
+  name: string;
+  size: number;
+  message: string;
+  result?: ReturnType<typeof identify>;
+  snippets?: string[];
+};
+export async function read(
+  file: File,
+  progress: (change: Partial<DocumentResult>) => void,
+) {
+  if (!file.size)
+    return progress({ message: "Empty file. Choose a PDF with content." });
+  if (!/\.pdf$/i.test(file.name))
+    return progress({ message: "Unsupported format. Choose a PDF." });
+  try {
+    const lib = await import("pdfjs-dist");
+    lib.GlobalWorkerOptions.workerSrc = worker;
+    const task = lib.getDocument({
+      data: new Uint8Array(await file.arrayBuffer()),
+      useSystemFonts: true,
+      useWasm: false,
+    });
+    try {
+      const pdf = await task.promise;
+      const pages: string[] = [],
+        snippets: string[] = [];
+      for (let i = 1; i <= pdf.numPages; i++) {
+        progress({ message: "Reading page " + i + " of " + pdf.numPages });
+        const page = await pdf.getPage(i);
+        const content = await page.getTextContent();
+        const text = content.items
+          .map((item) => ("str" in item ? item.str : ""))
+          .join(" ");
+        pages.push(text);
+        for (const hit of text.matchAll(
+          /.{0,20}(?:\b20\d\d\b|\d+(?:[.,]\d+)?\s*(?:kWh|kW|W\b|mm|%)|battery|actuator|cells).{0,18}/gi,
+        )) {
+          if (snippets.length < 6) snippets.push("p. " + i + " · " + hit[0]);
+        }
+        page.cleanup();
+      }
+      const result = identify(pages.join(" "));
+      progress({ message: result.state, result, snippets });
+    } finally {
+      await task.destroy();
+    }
+  } catch (e) {
+    progress({
+      message:
+        e instanceof Error && e.name === "PasswordException"
+          ? "Password protected. Choose an unlocked copy."
+          : "Unable to read PDF. Check for damage or try another file.",
+    });
+  }
+}
+export async function report(
+  p: Product,
+  part: string,
+  context: string,
+  image: string,
+  comparison: boolean,
+  evidence: boolean,
+  sketch: boolean,
+) {
+  const { jsPDF } = await import("jspdf");
+  const pdf = new jsPDF({ compress: true, unit: "pt", format: "a4" });
+  const date = new Date().toISOString().slice(0, 10);
+  const footer = () => {
+    pdf
+      .setFontSize(9)
+      .setTextColor("#526077")
+      .text("Generated with SpecDelta   /   © 2027 Farah Zainab", 40, 806)
+      .text(date, 480, 806);
+  };
+  footer();
+  let y = 48;
+  function room(h: number) {
+    if (y + h > 780) {
+      pdf.addPage();
+      footer();
+      y = 48;
+    }
+  }
+  function line(text: string, size = 11, bold = false, color = "#222d40") {
+    pdf.setFont("helvetica", bold ? "bold" : "normal").setFontSize(size);
+    for (const row of pdf.splitTextToSize(text, 512)) {
+      room(size + 6);
+      pdf.setFontSize(size).setTextColor(color).text(row, 40, y);
+      y += size + 6;
+    }
+  }
+  line("specdelta.    /    TECHNICAL ANALYSIS", 11, true, "#315ce5");
+  line(p.name, 23, true);
+  line(
+    p.subtitle +
+      "   /   " +
+      p.labels.join("  vs  ") +
+      "   /   " +
+      p.relationship,
+  );
+  line(context.slice(0, 160));
+  const { width, height } = pdf.getImageProperties(image);
+  const scale = Math.min(510 / width, 262 / height);
+  room(305);
+  pdf.addImage(
+    image,
+    "PNG",
+    (595 - width * scale) / 2,
+    y,
+    width * scale,
+    height * scale,
+  );
+  y += height * scale + 17;
+  line(
+    (sketch ? "Technical sketch" : "Viewport capture") +
+      "   /   " +
+      (part || "Complete product") +
+      "   /   Illustrative geometry",
+    10,
+    true,
+  );
+  y += 12;
+  line("Prepared data · Provisional unless marked", 14, true);
+  const rows = p.rows.filter((r) => !part || r.component === part);
+  if (!rows.length) line("No specifications available for this component.");
+  if (comparison && rows.length) {
+    const table = (values: string[]) => {
+      values.forEach((v, i) =>
+        pdf.setFontSize(10).text(v, [40, 190, 290, 380][i], y),
+      );
+      y += 23;
+    };
+    const header = () => table(["Parameter", ...p.labels, "Difference"]);
+    room(48);
+    header();
+    for (const r of rows) {
+      if (y > 750) {
+        room(50);
+        header();
+      }
+      pdf.setDrawColor("#d2dbe4").line(40, y - 15, 555, y - 15);
+      table([r.parameter, format(r.before), format(r.after), r.change]);
+    }
+  } else
+    for (const r of rows)
+      line(r.parameter + " · " + p.labels[1] + " · " + format(r.after));
+  if (comparison)
+    for (const r of rows)
+      if (r.before?.source)
+        line(
+          "Verified reference · " + r.parameter + " · " + r.before.source.page,
+          9,
+        );
+  line(p.conditions);
+  if (evidence) {
+    line("Evidence register · Pass 01 research leads", 10, true);
+    for (const ref of p.references) {
+      room(20);
+      pdf
+        .setFontSize(9)
+        .setTextColor("#315ce5")
+        .textWithLink(ref.url, 40, y, { url: ref.url });
+      y += 17;
+    }
+    room(16);
+    pdf
+      .setFontSize(9)
+      .setTextColor("#315ce5")
+      .textWithLink(p.url, 40, y, { url: p.url });
+    y += 22;
+  }
+  line(
+    "Differences are provisional arithmetic examples. Uploaded text does not establish a revision. Geometry is illustrative and is not manufacturer CAD. Independently verify before any engineering, compatibility or safety decision.",
+    10,
+  );
+  pdf.save("specdelta-" + p.id + "-analysis-" + date + ".pdf");
+}

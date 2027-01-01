@@ -1,0 +1,37 @@
+{
+  "Front glass": {
+    "parent": "Laminate",
+    "purpose": "Protects the active surface",
+    "geometry": "Illustrative"
+  },
+  "Cells": {
+    "parent": "Laminate",
+    "purpose": "Convert light to electricity",
+    "geometry": "Illustrative"
+  },
+  "Encapsulation": {
+    "parent": "Laminate",
+    "purpose": "Separates and protects layers",
+    "geometry": "Illustrative"
+  },
+  "Rear layer": {
+    "parent": "Laminate",
+    "purpose": "Protects the module underside",
+    "geometry": "Illustrative"
+  },
+  "Frame": {
+    "parent": "Hardware",
+    "purpose": "Supports the laminate",
+    "geometry": "Illustrative"
+  },
+  "Junction box": {
+    "parent": "Hardware",
+    "purpose": "Collects electrical connections",
+    "geometry": "Illustrative"
+  },
+  "Cables": {
+    "parent": "Hardware",
+    "purpose": "Route output current",
+    "geometry": "Illustrative"
+  }
+}
