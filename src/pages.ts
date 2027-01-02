@@ -61,6 +61,7 @@ export async function renderSheet(
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   edge = 2500,
+  mark?: { x?: number; y?: number; w?: number; h?: number; method: string },
 ) {
   const trace = new Trace();
   trace.page = sheet.page;
@@ -79,6 +80,30 @@ export async function renderSheet(
       canvas.height = viewport.height;
       await page.render({ canvas, viewport }).promise;
       trace.rendered = true;
+      if (mark?.x != null && mark.y != null && mark.w && mark.h) {
+        const { x, y, w, h } = mark;
+        const [a, b, c, d, e, f] = viewport.transform;
+        const point = (x: number, y: number) => [
+          a * x + c * y + e,
+          b * x + d * y + f,
+        ];
+        const box =
+          mark.method === "Local OCR"
+            ? [x, v.height - y - h, x + w, v.height - y]
+            : [...point(x, y - h * 0.2), ...point(x + w, y + h)];
+        const ratio =
+          mark.method === "Local OCR" ? viewport.width / v.width : 1;
+        const left = Math.min(box[0], box[2]) * ratio - 5,
+          top = Math.min(box[1], box[3]) * ratio - 5;
+        const width = Math.abs(box[2] - box[0]) * ratio + 10,
+          height = Math.abs(box[3] - box[1]) * ratio + 10;
+        const ctx = canvas.getContext("2d")!;
+        ctx.fillStyle = "rgba(255,201,30,.32)";
+        ctx.fillRect(left, top, width, height);
+        ctx.strokeStyle = "#c97700";
+        ctx.lineWidth = 3;
+        ctx.strokeRect(left, top, width, height);
+      }
     });
   } catch (e) {
     if (!signal.aborted) throw new Error(trace.issue(e));

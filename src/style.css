@@ -1142,3 +1142,17 @@ button:disabled {
     padding: 6px;
   }
 }
+.native .sourceJump {
+  background: transparent;
+  color: #234fd1;
+  text-align: left;
+  padding: 2px 0;
+  white-space: normal;
+  height: auto;
+  display: inline;
+  overflow-wrap: anywhere;
+}
+.native .sourceJump:hover { text-decoration: underline; }
+.identity div {display:grid;gap:4px;margin:6px 0 16px;overflow-wrap:anywhere}
+.native .review {color:#824909;overflow-wrap:anywhere}
+.review input {width:100%;margin-top:5px;border:1px solid var(--border);padding:6px;font:inherit;}

@@ -13,6 +13,8 @@ export type Cell = {
   w: number;
   text: string;
   ocr?: boolean;
+  identityOnly?: boolean;
+  h?: number;
 };
 export type Line = { page: number; cells: Cell[]; text: string };
 export type RecordSet = {
@@ -30,6 +32,8 @@ export type RecordSet = {
   phase?: string;
   sheets?: Sheet[];
   identity?: string[];
+  facts?: import("./evidence").Fact[];
+  review?: import("./evidence").Review[];
   title?: string;
   date?: string;
   setup?: string;
@@ -87,6 +91,8 @@ export function put(
     page: "p. " + row.page,
     text: snippet,
     method: "PDF text layer",
+    w: cell.w,
+    h: cell.h ?? 10,
     x: cell.x,
     y: cell.y,
   };
@@ -839,7 +845,10 @@ function generic(r: RecordSet, rows: Line[]) {
 }
 export function analyze(pages: Cell[][], file: string, url: string) {
   const rows = layout(pages),
-    text = rows.map((l) => l.text).join("\n");
+    text = rows
+      .filter((l) => !l.cells.some((c) => c.ocr))
+      .map((l) => l.text)
+      .join("\n");
   const revision =
     text.match(
       /^(?:Document )?(?:Version|Revision|Rev\.?)\s*[:#]?\s*([\w.-]+)/im,
@@ -1018,7 +1027,17 @@ export function uploaded(a: RecordSet, b?: RecordSet): Product {
   return {
     id: asset?.id ?? "document",
     name:
-      asset?.name ?? (a.title || a.category || a.maker || "Technical document"),
+      asset?.name ??
+      ([
+        a.maker,
+        a.family ||
+          (!a.phase && a.model !== "Unidentified product" ? a.model : ""),
+        a.category,
+      ]
+        .filter(Boolean)
+        .join(" · ") ||
+        a.title ||
+        "Technical document"),
     category: a.category,
     subtitle: a.type,
     alias: asset?.alias ?? /^$/,

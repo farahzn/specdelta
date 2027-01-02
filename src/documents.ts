@@ -79,6 +79,7 @@ export async function read(
                       text: t.str.trim(),
                       x: t.transform[4],
                       y: t.transform[5],
+                      h: t.height,
                       w: t.width,
                     },
                   ]
@@ -126,7 +127,15 @@ export async function read(
         note(e);
       }
       const target = sheets.find((s) => s.ocr);
-      if (target && !records.some((r) => r.asset || r.fields.length)) {
+      if (
+        target &&
+        !records.some(
+          (r) =>
+            r.asset ||
+            (r.fields.length &&
+              (r.model !== "Unidentified product" || target.page !== 1)),
+        )
+      ) {
         trace.page = target.page;
         progress({
           message: "Local OCR · page " + target.page + " · remove to cancel",
@@ -141,13 +150,54 @@ export async function read(
             signal,
           );
           trace.stage = "extraction";
-          pages[target.page - 1] = words;
+          pages[target.page - 1] = records.some((r) => r.fields.length)
+            ? words.map((c) => ({ ...c, identityOnly: true }))
+            : words;
+          const scanned = [target.page];
+          if (
+            words.some((c) =>
+              /model|specification|description|part no/i.test(c.text),
+            ) &&
+            !records.some((r) => r.model !== "Unidentified product")
+          ) {
+            const more = sheets.filter((s) => s.ocr && s !== target);
+            const drawing = more.slice().sort((a, b) => b.score - a.score)[0];
+            for (const sheet of new Set(
+              [drawing, ...more].filter(Boolean).slice(0, 4),
+            )) {
+              if (scanned.length >= 4) break;
+              trace.page = sheet.page;
+              progress({
+                message:
+                  "Checking identity · page " +
+                  sheet.page +
+                  " · remove to cancel",
+              });
+              try {
+                trace.stage = "page";
+                pages[sheet.page - 1] = await recognize(
+                  await pdf.getPage(sheet.page),
+                  trace,
+                  signal,
+                  true,
+                );
+                scanned.push(sheet.page);
+              } catch (e) {
+                note(e);
+              }
+            }
+          }
+          trace.page = undefined;
+          trace.stage = "extraction";
           const revised = analyze(pages, file.name, url);
           if (revised.length) records = revised;
           issues.push(
             "Local OCR on p. " +
               target.page +
-              " only. Check readings against the original. Other scanned or outlined pages are visual evidence.",
+              (scanned.length > 1
+                ? " · identity headers on pp. " + scanned.slice(1).join(", ")
+                : "") +
+              ". Provisional readings. Check the original.",
           );
         } catch (e) {
           note(e);
@@ -346,7 +396,13 @@ export async function report(
   }
   room(85);
   line(
-    upload ? "Extracted specifications" : "Reference specifications",
+    upload
+      ? rows.some((r) =>
+          [r.before, r.after].some((f) => f?.source?.method === "Local OCR"),
+        )
+        ? "Extracted specifications · OCR provisional"
+        : "Extracted specifications"
+      : "Reference specifications",
     14,
     true,
   );
@@ -409,7 +465,9 @@ export async function report(
             field.parameter,
             format(field),
             field.kind,
+            field.validation,
             field.conditions,
+            field.testSetup,
             field.conflict ? "Conflicting evidence" : "",
           ]
             .filter(Boolean)

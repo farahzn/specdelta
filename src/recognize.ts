@@ -8,8 +8,9 @@ export function recognize(
   page: PDFPageProxy,
   trace: Trace,
   signal: AbortSignal,
+  header = false,
 ) {
-  const job = queue.then(() => scan(page, trace, signal));
+  const job = queue.then(() => scan(page, trace, signal, header));
   queue = job.then(
     () => {},
     () => {},
@@ -17,7 +18,12 @@ export function recognize(
   return job;
 }
 
-async function scan(page: PDFPageProxy, trace: Trace, signal: AbortSignal) {
+async function scan(
+  page: PDFPageProxy,
+  trace: Trace,
+  signal: AbortSignal,
+  header: boolean,
+) {
   signal.throwIfAborted();
   const base = new URL(import.meta.env.BASE_URL + "ocr/", location.href).href;
   const canvas = document.createElement("canvas");
@@ -28,7 +34,7 @@ async function scan(page: PDFPageProxy, trace: Trace, signal: AbortSignal) {
       scale = 2400 / Math.max(raw.height, raw.width);
     const viewport = page.getViewport({ scale });
     canvas.width = viewport.width;
-    canvas.height = viewport.height;
+    canvas.height = viewport.height * (header ? 0.25 : 1);
     await page.render({ canvas, viewport }).promise;
     trace.rendered = true;
     const blob = await new Promise<Blob>((resolve, reject) =>
@@ -91,7 +97,9 @@ async function scan(page: PDFPageProxy, trace: Trace, signal: AbortSignal) {
     });
     trace.stage = "ocr-init";
     await run("initialize", { langs: "eng", oem: 1, config: {} });
-    await run("setParameters", { params: { tessedit_pageseg_mode: "6" } });
+    await run("setParameters", {
+      params: { tessedit_pageseg_mode: header ? "11" : "6" },
+    });
     trace.stage = "recognition";
     const data = (await run("recognize", {
       image,
@@ -110,6 +118,8 @@ async function scan(page: PDFPageProxy, trace: Trace, signal: AbortSignal) {
               y: raw.height - l.bbox.y1 / scale,
               w: (l.bbox.x1 - l.bbox.x0) / scale,
               ocr: true,
+              identityOnly: header,
+              h: (l.bbox.y1 - l.bbox.y0) / scale,
             });
         }
     return cells;
