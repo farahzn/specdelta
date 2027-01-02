@@ -1,3 +1,7 @@
+# Pass 06.2 verification
+
+[Identity, scope, source documents and blind evaluation](PASS062.md). Lint, TypeScript, Vite and 55 unit checks passed. Chromium and Playwright WebKit both opened the two target PDFs from the production build under /specdelta/. They checked worker paths, the HH drawing and exact identifier, review exclusion, LRS selections, page-linked readings, PDF download and extracted report text. Generated Chromium recovery cases passed. Earlier manufacturer expectations matched, including 14 and 31 fields for the original Noctua pair. The native document suite passed for the six earlier document cases and generated inputs. The separate ST L78 trial failed identity and reading accuracy. Native macOS Safari remains unverified.
+
 # Pass 06.1 verification
 
 See [PDF reliability](RELIABILITY.md) for the control experiment, browser coverage, negative tests and remaining limitations. The private fixture suite and generated browser tests run separately from GitHub Actions.

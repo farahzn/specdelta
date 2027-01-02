@@ -1,5 +1,12 @@
 // © 2027 Farah Zainab. Content signals only. No product registry.
 import { put, type Cell, type Line, type RecordSet } from "./intelligence";
+import {
+  identifyContent,
+  catalogue,
+  quarantine,
+  parseRating,
+  validRating,
+} from "./evidence";
 import { normalize, type Field } from "./domain";
 export type Sheet = {
   page: number;
@@ -75,6 +82,18 @@ function collect(
     .replace(/[:.]+$/, "")
     .trim();
   raw = clean(raw);
+  if (cell.ocr) {
+    if (
+      !/^(?:insulation type)$/i.test(label) ||
+      !/^UL:\s*CLASS [A-Z]$/i.test(raw)
+    ) {
+      if (!validRating(label, raw)) {
+        if (kind(label, "") !== "Other" || /insulation/i.test(label))
+          quarantine(r, row, "Check label, number and unit");
+        return;
+      }
+    }
+  }
   if (
     /^(?:[A-Z]\d+ |[A-Z] [A-Z]{1,3}$)|^one cycle$/i.test(label) ||
     /[a-z]\d{3}\w+ .* /i.test(raw)
@@ -112,6 +131,15 @@ function collect(
     .replace(/\bmin\./, "minimum")
     .replace(/\btyp\./, "typical")
     .replace("air flow", "airflow");
+  if (
+    !cell.ocr &&
+    /^(?:[+-]?\d+[.,]?\d*\s*(?:~|–|-)\s*\d|.*\((?:MAX|MIN)\.)/i.test(raw) &&
+    /voltage|current|pressure|flow|power/i.test(label) &&
+    !validRating(label, raw)
+  ) {
+    quarantine(r, row, "Check range and unit");
+    return;
+  }
   const match = raw.match(scalar);
   const range =
     /^[±<>+–-]?\s*\d[\d.]*\s*(?:[a-z°%]+\s+)?(?:[~–×x-]|to |and |±)/i.test(raw);
@@ -173,10 +201,22 @@ function collect(
     snippet,
   );
   const field = r.fields[n];
-  if (field?.source && cell.ocr) field.source.method = "Local OCR";
+  if (field?.source) {
+    field.original = raw;
+    const parsed = parseRating(label, raw);
+    if (parsed) field.rating = parsed;
+    field.validation = cell.ocr ? "Provisional OCR" : "Parsed";
+    if (cell.ocr) {
+      field.source.method = "Local OCR";
+      field.source.text =
+        row.text +
+        (snippet.includes(" / ") ? " / " + snippet.split(" / ").at(-1) : "");
+    }
+  }
 }
 function columns(rows: Line[], base: RecordSet) {
   for (const [i, h] of rows.entries()) {
+    if (h.cells.some((c) => c.ocr)) continue;
     if (!/^(?:model|type|part number|variant)s?\s*:?$/i.test(h.cells[0].text))
       continue;
     const anchors: Cell[] = [];
@@ -193,12 +233,20 @@ function columns(rows: Line[], base: RecordSet) {
       continue;
     const records = anchors.map((c) => ({
       ...base,
+      facts: [...(base.facts ?? [])],
       fields: [] as Field[],
       ambiguities: [] as string[],
       model: c.text,
       type: "Technical catalogue",
       identity: [...(base.identity ?? []), "p. " + h.page + " · " + h.text],
     }));
+    for (const record of records)
+      catalogue(
+        record,
+        rows,
+        h,
+        anchors.map((a) => a.text),
+      );
     for (const row of rows.slice(i + 1)) {
       if (row.page !== h.page || /^model\b/i.test(row.text)) break;
       const values = anchors.map((a) =>
@@ -218,11 +266,20 @@ function columns(rows: Line[], base: RecordSet) {
         anchors.length
       )
         continue;
-      values.forEach((v, j) =>
-        collect(records[j], row, label, v!.text, v!, h.text + " / " + row.text),
-      );
+      values.forEach((v, j) => {
+        if (!v) return;
+        if (
+          /voltage|current|power|efficiency/i.test(label) &&
+          !validRating(label, v.text.trim())
+        )
+          return;
+        collect(records[j], row, label, v.text, v, h.text + " / " + row.text);
+      });
     }
-    if (records.every((r) => r.fields.length)) return records;
+    if (records.some((r) => r.fields.length)) {
+      for (const r of records) for (const f of r.fields) f.testSetup = r.setup;
+      return records;
+    }
   }
   return [];
 }
@@ -307,6 +364,7 @@ export function independent(rows: Line[], r: RecordSet) {
       remember(l);
     }
   }
+  identifyContent(rows, r, candidates);
   if (candidates.size === 1) r.model = [...candidates][0];
   if (candidates.size > 1) {
     r.model = "Unidentified product";
@@ -340,6 +398,12 @@ export function independent(rows: Line[], r: RecordSet) {
     }
   }
   for (const l of rows) {
+    if (l.cells.some((c) => c.identityOnly)) continue;
+    if (
+      l.cells[0].ocr &&
+      /^(?:[\w-]+ )?(?:model|part no|rev|description)\b/i.test(l.text)
+    )
+      continue;
     const s = clean(l.text);
     if (l.cells[0].ocr && /\baxial flow fan\b/i.test(s)) {
       r.category = "Axial cooling fan";
@@ -435,6 +499,8 @@ export function consolidate(records: RecordSet[]) {
       });
       continue;
     }
+    a.facts = [...(a.facts ?? []), ...(r.facts ?? [])];
+    a.review = [...(a.review ?? []), ...(r.review ?? [])];
     a.sheets!.push(...(r.sheets ?? []));
     a.identity = [...(a.identity ?? []), ...(r.identity ?? [])];
     a.ambiguities.push(...r.ambiguities);

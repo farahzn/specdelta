@@ -504,7 +504,7 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.6.1-alpha</h2>
+          <h2>specdelta. / 0.6.2-alpha</h2>
           <p>
             The detail and accuracy of your analysis depend on the quality,
             completeness and consistency of the supplied documents.
@@ -590,6 +590,24 @@ function App() {
                     ]
                       .filter(Boolean)
                       .join(" · "),
+                    ...(r.facts ?? [])
+                      .filter(
+                        (f) =>
+                          f.status !== "Needs review" &&
+                          f.status !== "Conflict",
+                      )
+                      .map((f) =>
+                        [
+                          f.key,
+                          f.value,
+                          f.method,
+                          f.status,
+                          "p. " + f.page,
+                        ].join(" · "),
+                      ),
+                    ...(r.review?.length
+                      ? [r.review.length + " unconfirmed snippets excluded."]
+                      : []),
                     ...(r.identity ?? []),
                     ...r.ambiguities,
                   ]),
@@ -639,12 +657,19 @@ function App() {
   );
 }
 type Capture = { label: string; image: string };
+type EvidencePoint = NonNullable<
+  NonNullable<Product["rows"][number]["before"]>["source"]
+>;
 function SheetView({
   record,
+  mark,
+  onSelect,
   initial,
   save,
 }: {
   record: RecordSet;
+  mark?: EvidencePoint;
+  onSelect: (page: number) => void;
   initial: number;
   save: (f: () => Capture | undefined) => void;
 }) {
@@ -666,7 +691,13 @@ function SheetView({
     const controller = new AbortController();
     let active = true;
     message("Rendering page…");
-    renderSheet(sheet, canvas, controller.signal)
+    renderSheet(
+      sheet,
+      canvas,
+      controller.signal,
+      2500,
+      mark?.url === sheet.url + "#page=" + sheet.page ? mark : undefined,
+    )
       .then(() => {
         if (active) message("");
       })
@@ -702,6 +733,7 @@ function SheetView({
         value={index}
         onChange={(e) => {
           show(+e.target.value);
+          onSelect(+e.target.value);
           fit();
         }}
       >
@@ -780,15 +812,55 @@ function Native({
   const [side, source] = useState(
     doc.length === 2 && doc[0].url === doc[1].url ? 0 : -1,
   );
+  const [focus, locate] = useState<{
+    i: number;
+    index: number;
+    mark: EvidencePoint;
+    seq: number;
+  }>();
+  const [selected, selectPage] = useState<{ i: number; index: number }>();
+  function reveal(i: number, mark: EvidencePoint) {
+    const index =
+      doc[i].sheets?.findIndex((s) => mark.url === s.url + "#page=" + s.page) ??
+      -1;
+    if (index < 0) return;
+    locate({ i, index, mark, seq: (focus?.seq ?? 0) + 1 });
+    selectPage({ i, index });
+    source(i);
+    toggle(true);
+    setPanel("");
+  }
+  const active =
+    selected && pages ? doc[selected.i].sheets?.[selected.index] : undefined;
+  const onSheet = (row: Product["rows"][number]) =>
+    active &&
+    [row.before, row.after].some(
+      (f) => f?.source?.url === active.url + "#page=" + active.page,
+    );
   function values(row: Product["rows"][number]) {
     return [row.before, row.after].slice(0, doc.length).map((f, i) => (
       <div key={i}>
         <small>{p.labels[i]}</small>
-        <code>{f ? format(f) : "—"}</code>
+        {f?.source &&
+        doc[i].sheets?.some(
+          (s) => s.url + "#page=" + s.page === f.source?.url,
+        ) ? (
+          <button
+            className="sourceJump"
+            title={"Show " + f.parameter + " · " + f.source.page}
+            onClick={() => reveal(i, f.source!)}
+          >
+            <code>{format(f)}</code> ↗
+          </button>
+        ) : (
+          <code>{f ? format(f) : "—"}</code>
+        )}
         {f && (
           <small>
-            {f.conflict ? "Conflicting evidence" : f.conditions} ·{" "}
-            {f.source?.page}
+            {f.conflict
+              ? "Conflicting evidence"
+              : [f.validation, f.conditions].filter(Boolean).join(" · ")}{" "}
+            · {f.source?.page}
           </small>
         )}
       </div>
@@ -797,6 +869,17 @@ function Native({
   return (
     <div className={"workspace native " + panel}>
       <aside>
+        {p.id === "document" && (
+          <div className="identity">
+            {doc.map((r, i) => (
+              <div key={i}>
+                <small>{[r.maker, r.family].filter(Boolean).join(" · ")}</small>
+                <b>{r.model}</b>
+                <small>{r.category}</small>
+              </div>
+            ))}
+          </div>
+        )}
         <h3>
           {p.id === "document" ? "Technical categories" : "Product structure"}
         </h3>
@@ -864,9 +947,11 @@ function Native({
             {doc.map((r, i) =>
               r.sheets?.length && (side === -1 || side === i) ? (
                 <SheetView
-                  key={i}
+                  key={i + "-" + (focus?.i === i ? focus.seq : 0)}
                   record={r}
-                  initial={best[i]}
+                  mark={focus?.i === i ? focus.mark : undefined}
+                  onSelect={(index) => selectPage({ i, index })}
+                  initial={focus?.i === i ? focus.index : best[i]}
                   save={(fn) => (capture.current[i] = fn)}
                 />
               ) : null,
@@ -922,32 +1007,89 @@ function Native({
                     ? "Partially identified"
                     : "Unidentified"
                   : r.maker && r.category
-                    ? "Identified"
+                    ? "Model and maker"
                     : "Partially identified"}{" "}
-              · evidence
+              · identity evidence
             </summary>
+            {r.facts?.map((f, j) => (
+              <p key={"f" + j}>
+                <b>
+                  {f.key} · {f.value}
+                </b>
+                <br />
+                {f.status} · {f.method} · p. {f.page}
+                <br />
+                {f.text}
+              </p>
+            ))}
             {r.identity?.map((t, j) => (
               <p key={j}>{t}</p>
             ))}
           </details>
         ))}
-        {doc.map((r, i) => r.setup && <p key={i}>{r.setup}</p>)}
+        {[...new Set(doc.map((r) => r.setup))].map(
+          (setup) => setup && <p key={setup}>{setup}</p>,
+        )}
         <small>
           Partial analysis · check qualifiers and omissions on the source pages.
         </small>
-        <h3>Specifications</h3>
-        {rows.map((r) => (
-          <div className="spec" key={r.id}>
-            <b>{r.parameter}</b>
-            <div>{values(r)}</div>
-            {doc.length === 2 && <strong>{r.change}</strong>}
-            <details className="citations">
-              <summary>Source text</summary>
-              <Citation field={r.before} />
-              <Citation field={r.after} />
+        {doc.map((r, i) =>
+          r.review?.length ? (
+            <details key={i} className="review">
+              <summary>
+                Needs review · {r.model} ({r.review.length})
+              </summary>
+              <small>
+                Excluded from specifications and calculations. Notes stay in
+                this view.
+              </small>
+              {r.review.map((v, j) => (
+                <p key={j}>
+                  <button
+                    className="sourceJump"
+                    onClick={() =>
+                      reveal(i, {
+                        url: v.url + "#page=" + v.page,
+                        page: "p. " + v.page,
+                        title: r.file,
+                        method: "Local OCR",
+                        text: v.text,
+                      })
+                    }
+                  >
+                    p. {v.page} · {v.reason} ↗
+                  </button>
+                  <br />
+                  {v.text}
+                  <input
+                    aria-label={"Review note " + (j + 1)}
+                    placeholder="Your correction or note"
+                  />
+                </p>
+              ))}
             </details>
-          </div>
-        ))}
+          ) : null,
+        )}
+        <h3>
+          {rows.some(onSheet)
+            ? "Specifications · page " + active?.page + " first"
+            : "Specifications"}
+        </h3>
+        {rows
+          .slice()
+          .sort((a, b) => Number(!!onSheet(b)) - Number(!!onSheet(a)))
+          .map((r) => (
+            <div className="spec" key={r.id}>
+              <b>{r.parameter}</b>
+              <div>{values(r)}</div>
+              {doc.length === 2 && <strong>{r.change}</strong>}
+              <details className="citations">
+                <summary>Source text</summary>
+                <Citation field={r.before} />
+                <Citation field={r.after} />
+              </details>
+            </div>
+          ))}
       </aside>
     </div>
   );

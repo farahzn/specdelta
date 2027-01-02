@@ -107,9 +107,39 @@ try {
         await select.selectOption("5");
         await ready();
         await shot("drawing");
-        await select.selectOption("0");
+        assert.match(text, /AFB1212HH/);
+        assert.match(text, /DELTA ELECTRONICS/i);
+        assert.match(text, /Axial cooling fan/);
+        assert.doesNotMatch(
+          await p
+            .locator(".inspector .spec")
+            .allInnerTexts()
+            .then((a) => a.join(" ")),
+          /113 f|mmHz0|1 3.96/,
+        );
+        await click("Export report");
+        const downloading = p.waitForEvent("download");
+        await click("Download PDF");
+        const hh = await downloading;
+        if (out) await hh.saveAs(out + "/" + engine + "-fan.pdf");
+        const contents = execFileSync("pdftotext", [await hh.path(), "-"], {
+          encoding: "utf8",
+        });
+        assert.match(contents, /AFB1212HH/);
+        assert.match(contents, /provisional/i);
+        assert.doesNotMatch(contents, /113 f|mmHz0|1 3.96/);
+        await p
+          .locator(".inspector .sourceJump")
+          .filter({ hasText: "12 VDC" })
+          .first()
+          .click();
+        await p.waitForFunction(
+          () => document.querySelector(".paper select")?.value === "0",
+        );
         await ready();
         await shot("table");
+        await p.locator(".review summary").click();
+        await shot("review");
       } else {
         assert.equal(
           await p.locator(".picker select").first().locator("option").count(),
@@ -128,7 +158,19 @@ try {
           encoding: "utf8",
         });
         assert.match(report, /Original document/);
-        assert.match(report, /LRS-350/);
+        assert.match(report, /LRS-350-12/);
+        assert.match(report, /MEAN WELL/);
+        assert.match(text, /230VAC input/);
+        await p
+          .locator(".inspector .sourceJump")
+          .filter({ hasText: "12 V" })
+          .first()
+          .click();
+        await p.waitForFunction(
+          () => document.querySelector(".paper select")?.value === "1",
+        );
+        await ready();
+        await shot("linked");
       }
     }
     console.log([...assets]);

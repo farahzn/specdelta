@@ -42,3 +42,7 @@ OpenAI Codex audited the earlier import and visualization code, reproduced the e
 ## Pass 06.1 · PDF reliability
 
 Farah Zainab reported the macOS Safari failure, identified the affected documents and specified the recovery behavior, browser matrix, privacy constraints and review gate. OpenAI Codex investigated the official files, isolated a reproducible compatibility failure, implemented the reader and worker lifecycle changes, and prepared browser tests and verification notes. Native Safari confirmation and release review remain open.
+
+## Pass 06.2 · Product identity and source evidence
+
+Farah Zainab tested unfamiliar documents in Safari, reported identity and OCR defects, and directed evidence standards, review behavior, interface preservation and blind validation. OpenAI Codex reproduced the issues, implemented identity and rating checks, linked readings to source locations, performed browser and holdout trials and documented the limitations. Release review remains with Farah.

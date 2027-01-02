@@ -1,16 +1,16 @@
 # specdelta.
 
-**See what changed.** 0.6.1-alpha · Visual engineering change intelligence
+**See what changed.** 0.6.2-alpha · Visual engineering change intelligence
 
 Upload a specification. Understand the product. See what changed.
 
-[PDF reliability and browser coverage](docs/RELIABILITY.md) · [Pass 06 trials and limitations](docs/PASS06.md) · [Pass 05.1 mixed-format acceptance and limitations](docs/MANUFACTURERS.md#pass-051--private-mixed-format-acceptance)
+[Identity, evidence and blind test results](docs/PASS062.md) · [PDF reliability and browser coverage](docs/RELIABILITY.md) · [Pass 06 trials and limitations](docs/PASS06.md) · [Pass 05.1 mixed-format acceptance and limitations](docs/MANUFACTURERS.md#pass-051--private-mixed-format-acceptance)
 
 [Entry](docs/screens/entry.png) · [Taycan](docs/screens/taycan.png) · [Noctua](docs/screens/noctua.png) · [Hi-MO 9](docs/screens/longi.png) · [Pedrollo F](docs/screens/pump.png) · [Pump PDF](docs/pump.pdf) · [Example PDF](docs/example.pdf)
 
 Drop one or more text-based product specification PDFs. Inspect a single model, compare compatible uploads or select two variants from a catalogue. Open Source text to check a reading against its page. Reports can include filenames and evidence excerpts. Only explicitly opened examples use prepared readings. Local presets apply to examples.
 
-Extraction supports selected layouts and fields. Family names alone cannot supply specifications. Select a source page, zoom and pan to inspect drawings or images. Add PDFs to an open upload. Local English OCR can assist with one scanned or outlined page. Remove a file to cancel. Use Open document pages if recognition finds no technical information. Check every extracted reading against its source. See [validated documents and expected readings](docs/MANUFACTURERS.md), [workflow screenshots](docs/REVIEW.md), [sample upload report](docs/upload.pdf) and [data flow](docs/ARCHITECTURE.md).
+Extraction supports selected layouts and fields. Family names alone cannot supply specifications. Select a source page, zoom and pan to inspect drawings or images. Add PDFs to an open upload. Local English OCR can inspect one full page and up to three additional headers. Select a linked reading to check its source. OCR values are provisional. Complex multi-page semiconductor tables can produce false identities and readings. Remove a file to cancel. Use Open document pages if recognition finds no technical information. Check every extracted reading against its source. See [validated documents and expected readings](docs/MANUFACTURERS.md), [workflow screenshots](docs/REVIEW.md), [sample upload report](docs/upload.pdf) and [data flow](docs/ARCHITECTURE.md).
 
 Drag to orbit, right-drag to pan and scroll to zoom. Pick parts in the model or tree. Use the layer button to explode the assembly and the view menu for standard orientations. Compare changes in the inspector. Export solid, wireframe, X-ray or current layout views together as a PDF.
 

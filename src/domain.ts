@@ -41,6 +41,17 @@ const field = z.object({
   model: z.string().optional(),
   normalized: z.object({ unit: z.string(), value: z.number() }).optional(),
   conflict: z.boolean().optional(),
+  original: z.string().optional(),
+  rating: z
+    .object({
+      primary: z.number(),
+      end: z.number().optional(),
+      limit: z.number().optional(),
+      bound: z.string().optional(),
+      unit: z.string(),
+    })
+    .optional(),
+  validation: z.string().optional(),
   source: z
     .object({
       title: z.string(),
@@ -48,6 +59,8 @@ const field = z.object({
       page: z.string(),
       text: z.string(),
       method: z.string(),
+      w: z.number().optional(),
+      h: z.number().optional(),
       x: z.number().optional(),
       y: z.number().optional(),
     })
