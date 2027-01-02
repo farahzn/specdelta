@@ -1,8 +1,10 @@
 # specdelta.
 
-**See what changed.** 0.6.2-alpha · Visual engineering change intelligence
+**See what changed.** 0.7.0-alpha · Visual engineering document intelligence
 
 Upload a specification. Understand the product. See what changed.
+
+[Interactive technical drawings and visual comparison](docs/pass07.md) · Choose **Visuals** to browse candidate pages. Use **Focus figure** or drag with **Select area**, then **Annotate**. Select a reading to inspect its source. Use **Source pages** to return to the comparison. PDF export can include the visible regions and your annotations. Uploaded files and notes remain in memory until you leave the project or reload.
 
 [Identity, evidence and blind test results](docs/PASS062.md) · [PDF reliability and browser coverage](docs/RELIABILITY.md) · [Pass 06 trials and limitations](docs/PASS06.md) · [Pass 05.1 mixed-format acceptance and limitations](docs/MANUFACTURERS.md#pass-051--private-mixed-format-acceptance)
 

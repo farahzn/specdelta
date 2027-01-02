@@ -46,3 +46,7 @@ Farah Zainab reported the macOS Safari failure, identified the affected document
 ## Pass 06.2 · Product identity and source evidence
 
 Farah Zainab tested unfamiliar documents in Safari, reported identity and OCR defects, and directed evidence standards, review behavior, interface preservation and blind validation. OpenAI Codex reproduced the issues, implemented identity and rating checks, linked readings to source locations, performed browser and holdout trials and documented the limitations. Release review remains with Farah.
+
+## Pass 07 · Interactive technical drawings
+
+Farah Zainab defined the visual investigation workflow, acceptance cases, engineering safeguards, privacy requirements and review boundary. OpenAI Codex audited the application, selected the two additional test catalogues, implemented drawing focus, session annotations, comparison and report changes, and performed automated checks and visual inspection. No human implementation commit, manual acceptance or deployment approval is implied.

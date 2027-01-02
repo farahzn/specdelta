@@ -1152,7 +1152,167 @@ button:disabled {
   display: inline;
   overflow-wrap: anywhere;
 }
-.native .sourceJump:hover { text-decoration: underline; }
-.identity div {display:grid;gap:4px;margin:6px 0 16px;overflow-wrap:anywhere}
-.native .review {color:#824909;overflow-wrap:anywhere}
-.review input {width:100%;margin-top:5px;border:1px solid var(--border);padding:6px;font:inherit;}
+.native .sourceJump:hover {
+  text-decoration: underline;
+}
+.identity div {
+  display: grid;
+  gap: 4px;
+  margin: 6px 0 16px;
+  overflow-wrap: anywhere;
+}
+.native .review {
+  color: #824909;
+  overflow-wrap: anywhere;
+}
+.review input {
+  width: 100%;
+  margin-top: 5px;
+  border: 1px solid var(--border);
+  padding: 6px;
+  font: inherit;
+}
+.paper {
+  gap: 6px;
+  position: relative;
+}
+.paper strong {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+.paperFrame {
+  position: relative;
+}
+.paperFrame canvas {
+  flex: none;
+}
+.sheetHead,
+.thumbs {
+  display: flex;
+  gap: 6px;
+}
+.sheetHead select {
+  flex: 1;
+  min-width: 0;
+  font-size: 12px;
+}
+.thumbs {
+  overflow: auto;
+  flex-shrink: 0;
+}
+.thumbs button {
+  display: grid;
+  flex: none;
+  font-size: 11px;
+  justify-items: center;
+}
+.thumbs canvas {
+  height: 68px;
+  max-width: 140px;
+  object-fit: contain;
+}
+.paperTools,
+.compareBand {
+  text-align: center;
+  flex-wrap: wrap;
+  gap: 3px;
+}
+.paper button,
+.compareBand button,
+.compareBand select {
+  padding: 5px 7px;
+  font-size: 12px;
+  min-height: 28px;
+  height: auto;
+}
+.paper button[aria-pressed="true"],
+.compareBand button[aria-pressed="true"] {
+  color: white;
+  background: #215be2;
+}
+.compareBand select {
+  max-width: 46%;
+  border: 1px solid var(--border);
+  border-radius: 5px;
+}
+.compareBand {
+  font-size: 12px;
+  line-height: 1.55;
+}
+.compareBand b {
+  color: #174bb1;
+}
+.linked {
+  background: #fff1c8;
+  padding: 5px;
+  color: #684300;
+}
+.noteList {
+  max-height: 130px;
+  overflow: auto;
+  background: white;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+}
+.noteList button {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.paper dialog input {
+  padding: 8px;
+  max-width: 100%;
+}
+@media (max-width: 760px), (max-height: 720px) {
+  .nativeCenter {
+    overflow: auto;
+  }
+  .papers {
+    flex: none;
+    min-height: 65vh;
+  }
+  .paper {
+    min-height: 460px;
+  }
+}
+.compareBand > small,
+.compareBand > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 8px;
+}
+.compareBand > small {
+  margin-bottom: 4px;
+}
+.compareBand > div button {
+  color: var(--accent);
+  border: 1px solid var(--border);
+}
+.compareBand > div button:first-child,
+.compareBand > div button:nth-child(3) {
+  font-size: 19px;
+  line-height: 16px;
+}
+.paper .noteList button {
+  display: inline-flex;
+}
+.paper dialog form {
+  display: grid;
+  gap: 10px;
+  min-width: 0;
+}
+.paper dialog select {
+  min-width: 0;
+  width: 100%;
+}
+.paperFrame {
+  min-height: 120px;
+}
+.nativeCenter {
+  overflow: auto;
+}
+.papers {
+  min-height: 330px;
+}

@@ -1,4 +1,7 @@
 // © 2027 Farah Zainab
+import { SheetView, type Save } from "./Drawing";
+import { home, type Book } from "./visual";
+import type { Field } from "./domain";
 import { consolidate } from "./open";
 import { Trace } from "./pdf";
 import { renderSheet } from "./pages";
@@ -18,9 +21,9 @@ import {
   Layers,
   Maximize2,
   Minimize2,
-  Minus,
   PanelLeft,
   PanelRight,
+  Minus,
   Plus,
   RotateCcw,
   Scan,
@@ -91,7 +94,8 @@ function App() {
     () => consolidate(files.flatMap((f) => f.records ?? [])),
     [files],
   );
-  const capture = useRef<(() => Capture | undefined)[]>([]);
+  const book = useRef<Book>(new Map());
+  const capture = useRef<Save[]>([]);
   const [native, toggleNative] = useState(false);
   const [adding, extend] = useState(false);
 
@@ -197,6 +201,7 @@ function App() {
     }
   }
   function open(v?: Project) {
+    book.current.clear();
     for (const f of files) {
       f.controller.abort();
       URL.revokeObjectURL(f.url);
@@ -335,9 +340,10 @@ function App() {
       {project && p ? (
         p.id === "document" || native ? (
           <Native
-            key={doc!.map((r) => r.file + r.model).join("-")}
+            key={doc!.map((r) => r.url + r.model).join("-")}
             p={p}
             doc={doc!}
+            book={book.current}
             capture={capture}
           />
         ) : (
@@ -504,7 +510,7 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.6.2-alpha</h2>
+          <h2>specdelta. / 0.7.0-alpha</h2>
           <p>
             The detail and accuracy of your analysis depend on the quality,
             completeness and consistency of the supplied documents.
@@ -571,14 +577,16 @@ function App() {
                   data.has("compare"),
                   data.has("sources"),
                   viewer.current?.activeField(),
-                  capture.current.flatMap((f, i) =>
-                    !data.has("compare") &&
-                    doc?.length === 2 &&
-                    i === 0 &&
-                    doc[0].url !== doc[1].url
-                      ? []
-                      : (f?.() ?? []),
-                  ),
+                  !data.has("visuals")
+                    ? []
+                    : capture.current.flatMap((f, i) =>
+                        !data.has("compare") &&
+                        doc?.length === 2 &&
+                        i === 0 &&
+                        doc[0].url !== doc[1].url
+                          ? []
+                          : (f?.(data.has("notes")) ?? []),
+                      ),
                   doc?.flatMap((r) => [
                     [
                       r.maker,
@@ -618,6 +626,18 @@ function App() {
               }
             }}
           >
+            {(native || p.id === "document") && (
+              <>
+                <label>
+                  <input name="visuals" type="checkbox" defaultChecked />{" "}
+                  Include visible pages or focused regions
+                </label>
+                <label>
+                  <input name="notes" type="checkbox" defaultChecked /> Include
+                  user annotations on those visuals
+                </label>
+              </>
+            )}
             {project.part && (
               <label>
                 <input name="part" type="checkbox" defaultChecked /> Limit data
@@ -656,143 +676,16 @@ function App() {
     </>
   );
 }
-type Capture = { label: string; image: string };
-type EvidencePoint = NonNullable<
-  NonNullable<Product["rows"][number]["before"]>["source"]
->;
-function SheetView({
-  record,
-  mark,
-  onSelect,
-  initial,
-  save,
-}: {
-  record: RecordSet;
-  mark?: EvidencePoint;
-  onSelect: (page: number) => void;
-  initial: number;
-  save: (f: () => Capture | undefined) => void;
-}) {
-  const [index, show] = useState(initial),
-    [scale, zoom] = useState(1),
-    [offset, move] = useState([0, 0]),
-    [status, message] = useState("Rendering page…");
-  const drag = useRef<number[] | null>(null),
-    host = useRef<HTMLDivElement>(null);
-  const sheet = record.sheets![index];
-  function fit() {
-    zoom(1);
-    move([0, 0]);
-  }
-  useEffect(() => {
-    const frame = host.current!;
-    const canvas = document.createElement("canvas");
-    frame.replaceChildren(canvas);
-    const controller = new AbortController();
-    let active = true;
-    message("Rendering page…");
-    renderSheet(
-      sheet,
-      canvas,
-      controller.signal,
-      2500,
-      mark?.url === sheet.url + "#page=" + sheet.page ? mark : undefined,
-    )
-      .then(() => {
-        if (active) message("");
-      })
-      .catch((e) => {
-        if (active) message(e.message);
-      });
-    return () => {
-      active = false;
-      controller.abort();
-      canvas.width = 0;
-      canvas.remove();
-      save(() => undefined);
-    };
-  }, [sheet]);
-  useEffect(() => {
-    const canvas = host.current?.querySelector("canvas");
-    if (!canvas) return;
-    canvas.style.transform =
-      "translate(" + offset[0] + "px," + offset[1] + "px) scale(" + scale + ")";
-    save(() =>
-      status
-        ? undefined
-        : {
-            label: sheet.file + " · p. " + sheet.page,
-            image: canvas.toDataURL("image/jpeg", 0.92),
-          },
-    );
-  });
-  return (
-    <div className="paper">
-      <select
-        aria-label={"Source page for " + record.model}
-        value={index}
-        onChange={(e) => {
-          show(+e.target.value);
-          onSelect(+e.target.value);
-          fit();
-        }}
-      >
-        {record.sheets!.map((v, i) => (
-          <option key={i} value={i}>
-            {v.label} {v.page} · {v.file}
-          </option>
-        ))}
-      </select>
-      <div
-        className="paperFrame"
-        ref={host}
-        onPointerDown={(e) => {
-          e.currentTarget.setPointerCapture(e.pointerId);
-          drag.current = [e.clientX - offset[0], e.clientY - offset[1]];
-        }}
-        onPointerMove={(e) => {
-          if (drag.current)
-            move([e.clientX - drag.current[0], e.clientY - drag.current[1]]);
-        }}
-        onLostPointerCapture={() => (drag.current = null)}
-      />
-      {status && <small>{status}</small>}
-      <div className="paperTools">
-        <button
-          aria-label="Zoom out"
-          onClick={() => zoom(Math.max(0.5, scale / 1.4))}
-        >
-          <Minus />
-        </button>
-        <button onClick={fit}>
-          <Scan />
-          Fit
-        </button>
-        <button
-          aria-label="Zoom in"
-          onClick={() => zoom(Math.min(8, scale * 1.4))}
-        >
-          <Plus />
-        </button>
-        <a
-          href={sheet.url + "#page=" + sheet.page}
-          target="_blank"
-          rel="noreferrer"
-        >
-          p. {sheet.page} ↗
-        </a>
-      </div>
-    </div>
-  );
-}
 function Native({
   p,
   doc,
   capture,
+  book,
 }: {
+  book: Book;
   p: Product;
   doc: RecordSet[];
-  capture: { current: (() => Capture | undefined)[] };
+  capture: { current: Save[] };
 }) {
   const [section, choose] = useState("Overview");
   const groups = Array.from(new Set(p.rows.map((r) => r.component)));
@@ -808,6 +701,18 @@ function Native({
   const rows = p.rows.filter(
     (r) => section === "Overview" || section === r.component,
   );
+  const shared = doc.length === 2 && doc[0].url === doc[1].url;
+  const [sync, link] = useState(false),
+    [view, update] = useState(home);
+  const [cursor, go] = useState(0),
+    changes = rows
+      .filter((r) => r.documented && r.before && r.after)
+      .sort(
+        (a, b) =>
+          Number(b.kind === "Geometric") - Number(a.kind === "Geometric"),
+      );
+  const current = changes[cursor % changes.length];
+  const last = useRef(best);
   const [panel, setPanel] = useState("");
   const [side, source] = useState(
     doc.length === 2 && doc[0].url === doc[1].url ? 0 : -1,
@@ -815,16 +720,22 @@ function Native({
   const [focus, locate] = useState<{
     i: number;
     index: number;
-    mark: EvidencePoint;
+    reading?: Field;
     seq: number;
   }>();
   const [selected, selectPage] = useState<{ i: number; index: number }>();
-  function reveal(i: number, mark: EvidencePoint) {
+  function reveal(i: number, reading: Field | NonNullable<Field["source"]>) {
+    const mark = "url" in reading ? reading : reading.source!;
     const index =
       doc[i].sheets?.findIndex((s) => mark.url === s.url + "#page=" + s.page) ??
       -1;
     if (index < 0) return;
-    locate({ i, index, mark, seq: (focus?.seq ?? 0) + 1 });
+    locate({
+      i,
+      index,
+      reading: "url" in reading ? undefined : reading,
+      seq: (focus?.seq ?? 0) + 1,
+    });
     selectPage({ i, index });
     source(i);
     toggle(true);
@@ -848,7 +759,7 @@ function Native({
           <button
             className="sourceJump"
             title={"Show " + f.parameter + " · " + f.source.page}
-            onClick={() => reveal(i, f.source!)}
+            onClick={() => reveal(i, f)}
           >
             <code>{format(f)}</code> ↗
           </button>
@@ -889,6 +800,7 @@ function Native({
             className={section === g ? "active" : ""}
             onClick={() => {
               choose(g);
+              go(0);
               setPanel("");
             }}
           >
@@ -922,7 +834,10 @@ function Native({
             className={pages ? "active" : ""}
             onClick={() => {
               toggle(true);
-              source(-1);
+              source(shared ? 0 : -1);
+              locate(undefined);
+              selectPage(undefined);
+              update(home);
             }}
           >
             {doc.length === 2 ? "Source pages" : "Source page"}
@@ -942,16 +857,96 @@ function Native({
             <PanelRight />
           </button>
         </div>
+        {pages && doc.length === 2 && (
+          <div className="compareBand">
+            {shared ? (
+              <small>
+                {doc[0].family || "One catalogue"} · shared source page. A
+                shared drawing alone establishes no geometric difference.
+              </small>
+            ) : (
+              <small>
+                Independent scales · no alignment or calibration{" "}
+                {side === -1 && (
+                  <button
+                    aria-pressed={sync}
+                    onClick={() => {
+                      update(home);
+                      link(!sync);
+                    }}
+                  >
+                    {sync ? "Unlink" : "Sync"} navigation
+                  </button>
+                )}
+              </small>
+            )}
+            {current && (
+              <div>
+                <button
+                  aria-label="Previous difference"
+                  onClick={() =>
+                    go((cursor + changes.length - 1) % changes.length)
+                  }
+                >
+                  ‹
+                </button>
+                <select
+                  aria-label="Difference"
+                  value={cursor % changes.length}
+                  onChange={(e) => go(+e.target.value)}
+                >
+                  {changes.map((r, j) => (
+                    <option key={r.id} value={j}>
+                      {j + 1}/{changes.length} · {r.kind} · {r.parameter}
+                    </option>
+                  ))}
+                </select>
+                <button
+                  aria-label="Next difference"
+                  onClick={() => go((cursor + 1) % changes.length)}
+                >
+                  ›
+                </button>
+                {[current.before!, current.after!].map((f, i) => (
+                  <button
+                    key={i}
+                    title={
+                      doc[i].model +
+                      " · " +
+                      f.conditions +
+                      " · " +
+                      f.source?.page
+                    }
+                    onClick={() => reveal(i, f)}
+                  >
+                    {format(f)} ↗
+                  </button>
+                ))}{" "}
+                <b>{current.change}</b>{" "}
+                <small>{current.before?.conditions}</small>
+              </div>
+            )}
+          </div>
+        )}
         {pages ? (
           <div className="papers">
             {doc.map((r, i) =>
               r.sheets?.length && (side === -1 || side === i) ? (
                 <SheetView
                   key={i + "-" + (focus?.i === i ? focus.seq : 0)}
+                  book={book}
+                  shared={
+                    shared ? doc.map((d) => d.model).join(" / ") : undefined
+                  }
+                  linked={sync && side === -1 ? view : undefined}
+                  update={update}
                   record={r}
-                  mark={focus?.i === i ? focus.mark : undefined}
-                  onSelect={(index) => selectPage({ i, index })}
-                  initial={focus?.i === i ? focus.index : best[i]}
+                  reading={focus?.i === i ? focus.reading : undefined}
+                  onSelect={(index) => {
+                    last.current[i] = index;
+                    selectPage({ i, index });
+                  }}
+                  initial={focus?.i === i ? focus.index : last.current[i]}
                   save={(fn) => (capture.current[i] = fn)}
                 />
               ) : null,
