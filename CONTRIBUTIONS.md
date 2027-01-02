@@ -50,3 +50,7 @@ Farah Zainab tested unfamiliar documents in Safari, reported identity and OCR de
 ## Pass 07 · Interactive technical drawings
 
 Farah Zainab defined the visual investigation workflow, acceptance cases, engineering safeguards, privacy requirements and review boundary. OpenAI Codex audited the application, selected the two additional test catalogues, implemented drawing focus, session annotations, comparison and report changes, and performed automated checks and visual inspection. No human implementation commit, manual acceptance or deployment approval is implied.
+
+## Pass 08 · Product evidence and imported geometry
+
+Farah Zainab reported production usability findings, combined the drawing refinement and engineering workspace objectives, specified the architecture constraints and defined the validation and review criteria. OpenAI Codex implemented the browser import worker, evidence grouping, image handling, drawing ranking, viewer, inspector, reports and tests. Codex selected the manufacturer fixtures, evaluated STEP conversion, prepared local test meshes and reviewed the rendered outputs. Implementation attribution is recorded separately from product direction. Review and deployment remain with the owner.

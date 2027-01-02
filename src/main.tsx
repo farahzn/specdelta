@@ -1,4 +1,7 @@
 // © 2027 Farah Zainab
+import { useModels } from "./modelsUI";
+import { loadMedia } from "./imports";
+import { groupFiles, suggestion, choices, available } from "./evidenceFiles";
 import { SheetView, type Save } from "./Drawing";
 import { home, type Book } from "./visual";
 import type { Field } from "./domain";
@@ -96,11 +99,88 @@ function App() {
   );
   const book = useRef<Book>(new Map());
   const capture = useRef<Save[]>([]);
+  const pinned = useRef<Save[]>([]);
   const [native, toggleNative] = useState(false);
   const [adding, extend] = useState(false);
 
   const doc = selection?.records;
+  const [manage, organize] = useState(false),
+    [primary, prefer] = useState<Record<string, string>>({});
+  const mixed = files.some((f) => f.media) || !!doc?.[0].bundle;
+  const pending = files.some((f) => !f.done);
+  function editFiles() {
+    list((old) =>
+      old.map((f) => {
+        const i =
+          doc?.findIndex((r) =>
+            r.bundle
+              ? r.bundle.keys.includes(f.key)
+              : r.url === f.url || r.sheets?.some((s) => s.url === f.url),
+          ) ?? -1;
+        return {
+          ...f,
+          group:
+            doc?.[i]?.bundle?.group ?? (i === 0 ? "A" : i === 1 ? "B" : ""),
+        };
+      }),
+    );
+    prefer(
+      Object.fromEntries(
+        (doc ?? []).map((r, i) => [
+          r.bundle?.group ?? (i ? "B" : "A"),
+          r.url + "|" + r.model,
+        ]),
+      ),
+    );
+    organize(true);
+  }
+  function release(f: DocumentResult) {
+    f.controller.abort();
+    URL.revokeObjectURL(f.url);
+    for (const key of book.current.keys())
+      if (key.includes(f.url)) book.current.delete(key);
+  }
+  function applyGroups() {
+    const groups = ["A", "B"]
+      .map((g) => groupFiles(files, g, primary[g]))
+      .filter((r): r is RecordSet => !!r);
+    const remain = files.filter((f) => f.group !== "remove");
+    for (const f of files) if (f.group === "remove") release(f);
+    list(remain);
+    organize(false);
+    extend(false);
+    warn("");
+    if (
+      doc &&
+      !doc[0].bundle &&
+      files.some((f) => f.group === "remove") &&
+      files.filter((f) => f.group === "remove").every((f) => !available(f)) &&
+      remain.every((f) => !f.group || doc.some((r) => r.url === f.url)) &&
+      doc.every((d) => remain.some((f) => f.url === d.url && f.group))
+    )
+      return;
+    if (
+      doc &&
+      groups.length === doc.length &&
+      groups.every(
+        (g, i) =>
+          g.url === doc[i].url &&
+          g.model === doc[i].model &&
+          g.bundle?.group === doc[i].bundle?.group &&
+          JSON.stringify(g.bundle?.keys) ===
+            JSON.stringify(doc[i].bundle?.keys),
+      )
+    )
+      return;
+    if (groups.length) analyzeSelection(groups[0], groups[1]);
+    else {
+      select(undefined);
+      set(undefined);
+    }
+  }
+
   function analyzeSelection(a: RecordSet, b?: RecordSet) {
+    pinned.current = [];
     capture.current = [];
     toggleNative(false);
     let product;
@@ -118,6 +198,11 @@ function App() {
     window.scrollTo(0, 0);
   }
   useEffect(() => {
+    if (adding && !pending && (mixed || files.some((f) => !available(f)))) {
+      extend(false);
+      editFiles();
+      return;
+    }
     if (!adding || files.some((f) => !f.done) || !doc) return;
     extend(false);
     const current = records.find(
@@ -144,6 +229,18 @@ function App() {
     );
   }, [files]);
   useEffect(() => {
+    if (
+      !project &&
+      !pending &&
+      mixed &&
+      !manage &&
+      !files.some((f) => f.group !== undefined)
+    ) {
+      if (files.length === 1 && files[0].media)
+        analyzeSelection(groupFiles([{ ...files[0], group: "A" }], "A")!);
+      else editFiles();
+      return;
+    }
     if (
       project ||
       !files.length ||
@@ -176,11 +273,33 @@ function App() {
     if (project && !selection)
       store([project, ...saved.filter((s) => s.id !== project.id)]);
   }, [project]);
+  const mediaQueue = useRef(Promise.resolve());
   function add(items: FileList | File[] | null) {
-    for (const f of Array.from(items ?? [])) {
+    const batch = Array.from(items ?? []);
+    if (!batch.length) return;
+    if (
+      files.length + batch.length > 24 ||
+      [...files, ...batch].reduce((n, f) => n + f.size, 0) > 256 * 1024 * 1024
+    ) {
+      warn("Workspace limit · 24 files or 256 MiB. Add fewer files.");
+      extend(false);
+      return;
+    }
+    warn("");
+    for (const f of batch) {
       const key = crypto.randomUUID();
       const controller = new AbortController();
-      const url = URL.createObjectURL(f.slice(0, f.size, "application/pdf"));
+      const pdf = /\.pdf$/i.test(f.name);
+      const mime = pdf
+        ? "application/pdf"
+        : /\.png$/i.test(f.name)
+          ? "image/png"
+          : /\.webp$/i.test(f.name)
+            ? "image/webp"
+            : /\.jpe?g$/i.test(f.name)
+              ? "image/jpeg"
+              : "application/octet-stream";
+      const url = URL.createObjectURL(f.slice(0, f.size, mime));
       list((old) => [
         ...old,
         {
@@ -190,17 +309,42 @@ function App() {
           url,
           name: f.name,
           size: f.size,
-          message: "Opening file…",
+          message: pdf ? "Opening file…" : "Queued for local import…",
         },
       ]);
       const update = (patch: Partial<DocumentResult>) =>
         list((old) => old.map((r) => (r.key === key ? { ...r, ...patch } : r)));
-      read(f, url, update, controller.signal).finally(() =>
-        update({ done: true }),
-      );
+      const job = pdf
+        ? read(f, url, update, controller.signal)
+        : mediaQueue.current
+            .then(() => {
+              controller.signal.throwIfAborted();
+              return loadMedia(f, url, controller.signal, (message) =>
+                update({ message }),
+              );
+            })
+            .then((media) =>
+              update({
+                media,
+                message:
+                  media.kind === "image"
+                    ? "Reference image"
+                    : media.model.format +
+                      " · " +
+                      media.model.triangles.toLocaleString() +
+                      " triangles",
+              }),
+            )
+            .catch((e) =>
+              update({ message: e.message || "Unable to decode file." }),
+            );
+      if (!pdf) mediaQueue.current = job;
+      job.finally(() => update({ done: true }));
     }
   }
   function open(v?: Project) {
+    organize(false);
+    prefer({});
     book.current.clear();
     for (const f of files) {
       f.controller.abort();
@@ -210,6 +354,7 @@ function App() {
     extend(false);
     warn("");
     toggleNative(false);
+    pinned.current = [];
     capture.current = [];
     list([]);
     set(v);
@@ -223,7 +368,7 @@ function App() {
         .filter((v, i, a) => a.indexOf(v) === i)
         .join(" / ")
     : "Example · " + p?.relationship;
-  const picker = doc && records.length > 1 && (
+  const picker = doc && !doc[0].bundle && records.length > 1 && (
     <div className="picker">
       <select
         aria-label="Source model"
@@ -268,7 +413,9 @@ function App() {
         </button>
         {p && (
           <>
-            <b className="project">{p.name}</b>
+            <b className="project" title={p.name}>
+              {doc ? doc.map((r) => r.model).join(" / ") : p.name}
+            </b>
             {picker || <small className="context">{context}</small>}
           </>
         )}
@@ -281,7 +428,7 @@ function App() {
                   ref={input}
                   hidden
                   type="file"
-                  accept=".pdf"
+                  accept=".pdf,.stl,.obj,.glb,.png,.jpg,.jpeg,.webp"
                   multiple
                   onChange={(e) => {
                     if (e.target.files?.length) {
@@ -297,12 +444,17 @@ function App() {
                   onClick={() => input.current?.click()}
                 >
                   <Upload />
-                  <span>{adding ? "Reading…" : "Add PDFs"}</span>
+                  <span>{adding ? "Reading…" : "Add files"}</span>
+                </button>
+                <button aria-label="Manage evidence" onClick={editFiles}>
+                  <Layers />
+                  <span>Evidence</span>
                 </button>
                 {p.id !== "document" && (
                   <button
                     aria-label="Switch representation"
                     onClick={() => {
+                      pinned.current = [];
                       capture.current = [];
                       toggleNative(!native);
                     }}
@@ -337,13 +489,116 @@ function App() {
         </button>
       </header>
       {error && <div role="alert">{error}</div>}
+      {adding && pending && !manage && (
+        <div className="pending">
+          {files
+            .filter((f) => !f.done)
+            .map((f) => (
+              <div key={f.key}>
+                {f.name}
+                <Status file={f} />
+                <button
+                  onClick={() => {
+                    release(f);
+                    list((old) => old.filter((v) => v !== f));
+                  }}
+                >
+                  Cancel
+                </button>
+              </div>
+            ))}
+        </div>
+      )}
+      {manage && (
+        <Modal close={() => organize(false)}>
+          <h2>Product evidence</h2>
+          <p>
+            Choose A or B to confirm which files belong together. Names are
+            clues only. Unassigned files stay available this session.
+          </p>
+          {files.map((f) => (
+            <section className="eFile" key={f.key}>
+              <b>{f.name}</b>
+              <Status file={f} />
+              <small>
+                {suggestion(f, files) ||
+                  choices(f)
+                    .slice(0, 2)
+                    .map((r) => [r.maker, r.model].join(" "))
+                    .join(" / ")}
+              </small>
+              <select
+                aria-label={"Group " + f.name}
+                value={f.group || ""}
+                onChange={(e) => {
+                  const group = e.target.value;
+                  list((old) =>
+                    old.map((v) => (v.key === f.key ? { ...v, group } : v)),
+                  );
+                }}
+              >
+                <option value="">Unassigned</option>
+                {available(f) && (
+                  <>
+                    <option value="A">Product A</option>
+                    <option value="B">Product B</option>
+                  </>
+                )}
+                <option value="remove">Remove file</option>
+              </select>
+            </section>
+          ))}
+          {["A", "B"].map((g) => {
+            const opts = files.filter((f) => f.group === g).flatMap(choices);
+            return (
+              opts.length > 1 && (
+                <label key={g}>
+                  {g} · Active readings
+                  <select
+                    aria-label={g + " readings"}
+                    value={
+                      opts.some((r) => r.url + "|" + r.model === primary[g])
+                        ? primary[g]
+                        : opts[0].url + "|" + opts[0].model
+                    }
+                    onChange={(e) =>
+                      prefer({ ...primary, [g]: e.target.value })
+                    }
+                  >
+                    {opts.map((r, i) => (
+                      <option key={i} value={r.url + "|" + r.model}>
+                        {r.model} · {r.file}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              )
+            );
+          })}
+          <p>
+            Changing active files resets model controls and user links. One
+            active specification per group. Additional documents remain
+            available as source pages.
+          </p>
+          <button
+            className="primary"
+            disabled={pending || !files.some((f) => f.group)}
+            onClick={applyGroups}
+          >
+            Confirm grouping
+          </button>
+        </Modal>
+      )}
       {project && p ? (
         p.id === "document" || native ? (
           <Native
-            key={doc!.map((r) => r.url + r.model).join("-")}
+            key={doc!
+              .map((r) => r.url + r.model + JSON.stringify(r.bundle?.keys))
+              .join("-")}
             p={p}
             doc={doc!}
             book={book.current}
+            pinned={pinned}
             capture={capture}
           />
         ) : (
@@ -358,7 +613,8 @@ function App() {
             See what changed<span>.</span>
           </h1>
           <p>
-            Upload a specification. Understand the product. See what changed.
+            Upload specifications, drawings and 3D models. Understand the
+            product. See what changed.
           </p>
           <section
             className={"drop " + (drag ? "drag" : "")}
@@ -374,8 +630,10 @@ function App() {
             }}
           >
             <Upload />
-            <strong>Drop product specification documents.</strong>
-            <small>One or more PDFs · Processed on this device</small>
+            <strong>Drop engineering files here.</strong>
+            <small>
+              PDF · STL · OBJ · GLB · PNG · JPEG · WebP · Processed locally
+            </small>
             <small className="richer">
               For richer visual analysis, include dimensioned drawings, product
               images, assembly diagrams and detailed technical specifications.
@@ -384,7 +642,7 @@ function App() {
               hidden
               ref={input}
               type="file"
-              accept=".pdf"
+              accept=".pdf,.stl,.obj,.glb,.png,.jpg,.jpeg,.webp"
               multiple
               onChange={(e) => {
                 add(e.target.files);
@@ -412,7 +670,7 @@ function App() {
                 <b>
                   <FileText /> {f.name} · {f.size.toLocaleString()} bytes
                 </b>
-                <p>{f.message}</p>
+                <Status file={f} />
                 {f.done && !f.records?.length && f.fallback && (
                   <button
                     className="recovery"
@@ -465,6 +723,9 @@ function App() {
               </article>
             ))}
           </div>
+          {!!files.length && !pending && (
+            <button onClick={editFiles}>Manage evidence</button>
+          )}
           <h2>Example projects</h2>
           <div className="examples">
             {products
@@ -487,8 +748,8 @@ function App() {
             <>
               <h2>Recent projects</h2>
               <small>
-                Only display settings are saved on this device. PDFs and
-                extracted text are discarded when you leave a project.
+                Only example display settings are saved on this device. User
+                files and extracted text are discarded when you leave a project.
               </small>
               {saved.map((v) => (
                 <div className="recent" key={v.id}>
@@ -510,7 +771,7 @@ function App() {
       )}
       {help && (
         <Modal close={() => about(false)}>
-          <h2>specdelta. / 0.7.0-alpha</h2>
+          <h2>specdelta. / 0.8.0-alpha</h2>
           <p>
             The detail and accuracy of your analysis depend on the quality,
             completeness and consistency of the supplied documents.
@@ -523,12 +784,14 @@ function App() {
           <p>
             PDF analysis runs locally. Limited English OCR can misread outlined
             text. Readings come from the uploaded pages. Check the evidence on
-            each field. Model dimensions are indicative and geometry is
-            illustrative. Independently verify all engineering decisions.
+            each field. Curated 3D geometry is illustrative. Imported surfaces
+            use the supplied geometry with display colors. Bounds follow the
+            file axes and selected units. Independently verify all engineering
+            decisions.
           </p>
           <p>
             One display preset per example is saved locally. Delete it under
-            Recent projects. Documents are never saved by this app.
+            Recent projects. Uploads, links and notes stay in this session.
           </p>
           <p>Created, designed and developed by Farah Zainab.</p>
           <p>AI-assisted software implementation using OpenAI Codex.</p>
@@ -589,6 +852,14 @@ function App() {
                       ),
                   doc?.flatMap((r) => [
                     [
+                      ...(r.bundle
+                        ? [
+                            "Evidence " +
+                              r.bundle.group +
+                              " / " +
+                              r.bundle.names.join(", "),
+                          ]
+                        : []),
                       r.maker,
                       r.title,
                       r.model,
@@ -619,6 +890,13 @@ function App() {
                     ...(r.identity ?? []),
                     ...r.ambiguities,
                   ]),
+                  data.has("pinned")
+                    ? pinned.current.flatMap((f, i) =>
+                        !data.has("compare") && doc?.length === 2 && i === 0
+                          ? []
+                          : (f(data.has("notes")) ?? []),
+                      )
+                    : [],
                 );
                 configure(false);
               } catch {
@@ -630,8 +908,14 @@ function App() {
               <>
                 <label>
                   <input name="visuals" type="checkbox" defaultChecked />{" "}
-                  Include visible pages or focused regions
+                  Include current visuals or focused regions
                 </label>
+                {pinned.current.length > 0 && (
+                  <label>
+                    <input name="pinned" type="checkbox" defaultChecked />{" "}
+                    Include pinned source snapshot
+                  </label>
+                )}
                 <label>
                   <input name="notes" type="checkbox" defaultChecked /> Include
                   user annotations on those visuals
@@ -676,17 +960,62 @@ function App() {
     </>
   );
 }
+function Status({ file: f }: { file: DocumentResult }) {
+  return (
+    <div className="status" role="status">
+      {!f.done ? (
+        <>
+          <i aria-hidden="true" />
+          {f.message}
+          <progress aria-label="Processing" />
+        </>
+      ) : (
+        <>
+          <strong>
+            {f.records?.length || f.media ? "Ready" : "Needs attention"}
+          </strong>{" "}
+          · {f.message}
+        </>
+      )}
+    </div>
+  );
+}
 function Native({
   p,
   doc,
   capture,
+  pinned,
   book,
 }: {
   book: Book;
   p: Product;
   doc: RecordSet[];
   capture: { current: Save[] };
+  pinned: { current: Save[] };
 }) {
+  const geometry = useModels(doc, capture),
+    hasSheets = doc.some((r) => r.sheets?.length),
+    onlyImages = doc.every((r) => r.sheets?.every((s) => s.image));
+  const [held, hold] = useState(false);
+  function pin() {
+    if (held) {
+      pinned.current = [];
+      hold(false);
+      return;
+    }
+    const snapshots = capture.current.map((save) => {
+      const plain = save(false),
+        annotated = save(true);
+      return (include: boolean) => (include ? annotated : plain);
+    });
+    if (!snapshots.some((save) => save(true))) {
+      alert("Wait for the page to render before pinning.");
+      return;
+    }
+    pinned.current = snapshots;
+    hold(true);
+  }
+  const [guidance, showTip] = useState(true);
   const [section, choose] = useState("Overview");
   const groups = Array.from(new Set(p.rows.map((r) => r.component)));
   const best = doc.map((r) =>
@@ -737,6 +1066,7 @@ function Native({
       seq: (focus?.seq ?? 0) + 1,
     });
     selectPage({ i, index });
+    geometry.toggle(false);
     source(i);
     toggle(true);
     setPanel("");
@@ -751,7 +1081,7 @@ function Native({
   function values(row: Product["rows"][number]) {
     return [row.before, row.after].slice(0, doc.length).map((f, i) => (
       <div key={i}>
-        <small>{p.labels[i]}</small>
+        {doc.length > 1 && <small>{p.labels[i]}</small>}
         {f?.source &&
         doc[i].sheets?.some(
           (s) => s.url + "#page=" + s.page === f.source?.url,
@@ -791,36 +1121,44 @@ function Native({
             ))}
           </div>
         )}
-        <h3>
-          {p.id === "document" ? "Technical categories" : "Product structure"}
-        </h3>
-        {["Overview", ...groups].map((g) => (
-          <button
-            key={g}
-            className={section === g ? "active" : ""}
-            onClick={() => {
-              choose(g);
-              go(0);
-              setPanel("");
-            }}
-          >
-            {g === "Geometric" ? "Dimensions" : g}
-          </button>
-        ))}
-        <h3>Source documents</h3>
-        {doc.map((r, i) => (
-          <button
-            key={i}
-            onClick={() => {
-              toggle(true);
-              source(i);
-              setPanel("");
-            }}
-          >
-            <FileText />
-            {r.model}
-          </button>
-        ))}
+        {!!groups.length && (
+          <h3>
+            {p.id === "document" ? "Technical categories" : "Product structure"}
+          </h3>
+        )}
+        {!!groups.length &&
+          ["Overview", ...groups].map((g) => (
+            <button
+              key={g}
+              className={section === g ? "active" : ""}
+              onClick={() => {
+                choose(g);
+                go(0);
+                setPanel("");
+              }}
+            >
+              {g === "Geometric" ? "Dimensions" : g}
+            </button>
+          ))}
+        {geometry.visible && geometry.tree}
+        {hasSheets && <h3>Source documents</h3>}
+        {doc.map(
+          (r, i) =>
+            !!r.sheets?.length && (
+              <button
+                key={i}
+                onClick={() => {
+                  toggle(true);
+                  geometry.toggle(false);
+                  source(i);
+                  setPanel("");
+                }}
+              >
+                <FileText />
+                {r.model}
+              </button>
+            ),
+        )}
       </aside>
       <section className="nativeCenter">
         <div className="nativeTabs">
@@ -830,22 +1168,47 @@ function Native({
           >
             <PanelLeft />
           </button>
-          <button
-            className={pages ? "active" : ""}
-            onClick={() => {
-              toggle(true);
-              source(shared ? 0 : -1);
-              locate(undefined);
-              selectPage(undefined);
-              update(home);
-            }}
-          >
-            {doc.length === 2 ? "Source pages" : "Source page"}
-          </button>
+          {!!geometry.count &&
+            hasSheets &&
+            (held || (pages && !geometry.visible)) && (
+              <button aria-pressed={held} onClick={pin}>
+                {held ? "Unpin snapshot" : "Pin for report"}
+              </button>
+            )}
+          {!!geometry.count && (
+            <button
+              className={geometry.visible ? "active" : ""}
+              onClick={() => geometry.toggle(true)}
+            >
+              3D model
+            </button>
+          )}
+          {hasSheets && (
+            <button
+              className={pages && !geometry.visible ? "active" : ""}
+              onClick={() => {
+                toggle(true);
+                geometry.toggle(false);
+                source(shared ? 0 : -1);
+                locate(undefined);
+                selectPage(undefined);
+                update(home);
+              }}
+            >
+              {onlyImages
+                ? "Images"
+                : doc.length === 2
+                  ? "Source pages"
+                  : "Source page"}
+            </button>
+          )}
           {!!p.rows.length && (
             <button
-              className={!pages ? "active" : ""}
-              onClick={() => toggle(false)}
+              className={!pages && !geometry.visible ? "active" : ""}
+              onClick={() => {
+                geometry.toggle(false);
+                toggle(false);
+              }}
             >
               Readings
             </button>
@@ -857,78 +1220,82 @@ function Native({
             <PanelRight />
           </button>
         </div>
-        {pages && doc.length === 2 && (
-          <div className="compareBand">
-            {shared ? (
-              <small>
-                {doc[0].family || "One catalogue"} · shared source page. A
-                shared drawing alone establishes no geometric difference.
-              </small>
-            ) : (
-              <small>
-                Independent scales · no alignment or calibration{" "}
-                {side === -1 && (
+        {(pages || geometry.visible) &&
+          doc.length === 2 &&
+          (!geometry.visible || current) && (
+            <div className="compareBand">
+              {geometry.visible ? null : shared ? (
+                <small>
+                  {doc[0].family || "One catalogue"} · shared source page. A
+                  shared drawing alone establishes no geometric difference.
+                </small>
+              ) : (
+                <small>
+                  Independent scales · no alignment or calibration{" "}
+                  {side === -1 && (
+                    <button
+                      aria-pressed={sync}
+                      onClick={() => {
+                        update(home);
+                        link(!sync);
+                      }}
+                    >
+                      {sync ? "Unlink" : "Sync"} navigation
+                    </button>
+                  )}
+                </small>
+              )}
+              {current && (
+                <div>
                   <button
-                    aria-pressed={sync}
-                    onClick={() => {
-                      update(home);
-                      link(!sync);
-                    }}
-                  >
-                    {sync ? "Unlink" : "Sync"} navigation
-                  </button>
-                )}
-              </small>
-            )}
-            {current && (
-              <div>
-                <button
-                  aria-label="Previous difference"
-                  onClick={() =>
-                    go((cursor + changes.length - 1) % changes.length)
-                  }
-                >
-                  ‹
-                </button>
-                <select
-                  aria-label="Difference"
-                  value={cursor % changes.length}
-                  onChange={(e) => go(+e.target.value)}
-                >
-                  {changes.map((r, j) => (
-                    <option key={r.id} value={j}>
-                      {j + 1}/{changes.length} · {r.kind} · {r.parameter}
-                    </option>
-                  ))}
-                </select>
-                <button
-                  aria-label="Next difference"
-                  onClick={() => go((cursor + 1) % changes.length)}
-                >
-                  ›
-                </button>
-                {[current.before!, current.after!].map((f, i) => (
-                  <button
-                    key={i}
-                    title={
-                      doc[i].model +
-                      " · " +
-                      f.conditions +
-                      " · " +
-                      f.source?.page
+                    aria-label="Previous difference"
+                    onClick={() =>
+                      go((cursor + changes.length - 1) % changes.length)
                     }
-                    onClick={() => reveal(i, f)}
                   >
-                    {format(f)} ↗
+                    ‹
                   </button>
-                ))}{" "}
-                <b>{current.change}</b>{" "}
-                <small>{current.before?.conditions}</small>
-              </div>
-            )}
-          </div>
-        )}
-        {pages ? (
+                  <select
+                    aria-label="Difference"
+                    value={cursor % changes.length}
+                    onChange={(e) => go(+e.target.value)}
+                  >
+                    {changes.map((r, j) => (
+                      <option key={r.id} value={j}>
+                        {j + 1}/{changes.length} · {r.kind} · {r.parameter}
+                      </option>
+                    ))}
+                  </select>
+                  <button
+                    aria-label="Next difference"
+                    onClick={() => go((cursor + 1) % changes.length)}
+                  >
+                    ›
+                  </button>
+                  {[current.before!, current.after!].map((f, i) => (
+                    <button
+                      key={i}
+                      title={
+                        doc[i].model +
+                        " · " +
+                        f.conditions +
+                        " · " +
+                        f.source?.page
+                      }
+                      onClick={() => reveal(i, f)}
+                    >
+                      {format(f)} ↗
+                    </button>
+                  ))}{" "}
+                  <b>{current.change}</b>{" "}
+                  <small>{current.before?.conditions}</small>
+                </div>
+              )}
+            </div>
+          )}
+        {geometry.visible ? (
+          geometry.canvas
+        ) : pages ? (
           <div className="papers">
             {doc.map((r, i) =>
               r.sheets?.length && (side === -1 || side === i) ? (
@@ -982,51 +1349,71 @@ function Native({
             ))}
           </div>
         )}
-        <small>
-          {pages
-            ? "Original pages · visual labels are estimates. Check source context."
-            : "Extracted readings · verify against source pages."}
-        </small>
+        {!geometry.count && guidance && (
+          <small>
+            {onlyImages
+              ? "Add a specification to connect readings."
+              : "Add a model to explore actual geometry."}
+            <button aria-label="Dismiss tip" onClick={() => showTip(false)}>
+              ×
+            </button>
+          </small>
+        )}
+        {!geometry.visible && (
+          <small>
+            {pages
+              ? "Original pages · visual labels are estimates. Check source context."
+              : "Extracted readings · verify against source pages."}
+          </small>
+        )}
       </section>
       <aside className="inspector">
         <h3>{p.relationship}</h3>
-        <h2>{p.name}</h2>
+        {geometry.visible && geometry.inspector}
         <Evidence records={doc} />
-        {doc.map((r, i) => (
-          <details key={i}>
-            <summary>
-              {r.ambiguities.some((x) => x.startsWith("Confirmation"))
-                ? "Confirmation required"
-                : r.model === "Unidentified product"
-                  ? r.category
-                    ? "Partially identified"
-                    : "Unidentified"
-                  : r.maker && r.category
-                    ? "Model and maker"
-                    : "Partially identified"}{" "}
-              · identity evidence
-            </summary>
-            {r.facts?.map((f, j) => (
-              <p key={"f" + j}>
-                <b>
-                  {f.key} · {f.value}
-                </b>
-                <br />
-                {f.status} · {f.method} · p. {f.page}
-                <br />
-                {f.text}
-              </p>
-            ))}
-            {r.identity?.map((t, j) => (
-              <p key={j}>{t}</p>
-            ))}
-          </details>
-        ))}
+        {doc.map((r, i) =>
+          r.identity?.length || r.facts?.length ? (
+            <details key={i}>
+              <summary>
+                {r.ambiguities.some((x) => x.startsWith("Confirmation"))
+                  ? "Confirmation required"
+                  : r.model === "Unidentified product"
+                    ? r.category
+                      ? "Partially identified"
+                      : "Unidentified"
+                    : r.maker && r.category
+                      ? "Model and maker"
+                      : "Partially identified"}{" "}
+                · identity evidence
+              </summary>
+              {r.facts?.map((f, j) => (
+                <p key={"f" + j}>
+                  <b>
+                    {f.key} · {f.value}
+                  </b>
+                  <br />
+                  {f.status} · {f.method} · p. {f.page}
+                  <br />
+                  {f.text}
+                </p>
+              ))}
+              {r.identity?.map((t, j) => (
+                <p key={j}>{t}</p>
+              ))}
+            </details>
+          ) : null,
+        )}
         {[...new Set(doc.map((r) => r.setup))].map(
           (setup) => setup && <p key={setup}>{setup}</p>,
         )}
         <small>
-          Partial analysis · check qualifiers and omissions on the source pages.
+          {doc.some((r) =>
+            r.fields.some((f) => f.source?.method === "Local OCR"),
+          )
+            ? "Local OCR · provisional readings excluded from automatic differences. Verify against original pages."
+            : hasSheets
+              ? "Partial analysis · check qualifiers and omissions on the source pages."
+              : "No specification supplied. Mesh names are file metadata."}
         </small>
         {doc.map((r, i) =>
           r.review?.length ? (
@@ -1065,11 +1452,13 @@ function Native({
             </details>
           ) : null,
         )}
-        <h3>
-          {rows.some(onSheet)
-            ? "Specifications · page " + active?.page + " first"
-            : "Specifications"}
-        </h3>
+        {!!rows.length && (
+          <h3>
+            {rows.some(onSheet)
+              ? "Specifications · page " + active?.page + " first"
+              : "Specifications"}
+          </h3>
+        )}
         {rows
           .slice()
           .sort((a, b) => Number(!!onSheet(b)) - Number(!!onSheet(a)))
@@ -1849,13 +2238,29 @@ function Citation({ field }: { field: Product["rows"][number]["before"] }) {
 }
 function Evidence({ records }: { records: RecordSet[] }) {
   return (
-    <details className="sourceInfo" open>
+    <details
+      className="sourceInfo"
+      open={records.some(
+        (r) =>
+          (!r.fields.length && !r.bundle) ||
+          r.fields.some((f) => f.conflict) ||
+          r.ambiguities.some((v) =>
+            /confirmation|differing evidence|conflict/i.test(v),
+          ),
+      )}
+    >
       <summary>Uploaded documents</summary>
       {records.map((r, i) => (
         <div key={i}>
-          <a href={r.url} target="_blank" rel="noreferrer">
-            {r.file} ↗
-          </a>
+          {r.bundle ? (
+            <small>
+              Group {r.bundle.group} · {r.bundle.names.join(" / ")}
+            </small>
+          ) : (
+            <a href={r.url} target="_blank" rel="noreferrer">
+              {r.file} ↗
+            </a>
+          )}
           <b>{r.phase ? r.model + " · " + r.phase : r.model}</b>
           <small>
             {[

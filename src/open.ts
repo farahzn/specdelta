@@ -9,6 +9,7 @@ import {
 } from "./evidence";
 import { normalize, type Field } from "./domain";
 export type Sheet = {
+  image?: boolean;
   page: number;
   file: string;
   url: string;
@@ -102,6 +103,10 @@ function collect(
   if (
     !/^[a-zA-Z][^:;=]{1,48}$/.test(label) ||
     named.test(label) ||
+    /\b(address|telephone|copyright)\b|, (it|this|they)\b|^up to$|^recommended power .* at$/i.test(
+      label,
+    ) ||
+    /^(resets?|allows?|disables?|enables?)\s/i.test(raw) ||
     !raw ||
     raw.length > 115 ||
     /\b(?:tel|fax|page|note|www|part no|issue|figure|sample|customer)\b/i.test(

@@ -1,8 +1,10 @@
 # specdelta.
 
-**See what changed.** 0.7.0-alpha · Visual engineering document intelligence
+**See what changed.** 0.8.0-alpha · Visual engineering product intelligence
 
-Upload a specification. Understand the product. See what changed.
+Upload specifications, drawings and 3D models. Understand the product. See what changed.
+
+[Multi-format workspace, supported files and validation](docs/pass08.md) · Open a PDF, STL, OBJ, static GLB, PNG, JPEG or WebP. Use **Evidence** to confirm which files belong to each product. A filename match is only a suggestion. Confirm the units of STL and OBJ meshes to compare bounding boxes. Use **Pin for report** on a source page before returning to **3D model** to export both views.
 
 [Interactive technical drawings and visual comparison](docs/pass07.md) · Choose **Visuals** to browse candidate pages. Use **Focus figure** or drag with **Select area**, then **Annotate**. Select a reading to inspect its source. Use **Source pages** to return to the comparison. PDF export can include the visible regions and your annotations. Uploaded files and notes remain in memory until you leave the project or reload.
 
@@ -12,11 +14,11 @@ Upload a specification. Understand the product. See what changed.
 
 Drop one or more text-based product specification PDFs. Inspect a single model, compare compatible uploads or select two variants from a catalogue. Open Source text to check a reading against its page. Reports can include filenames and evidence excerpts. Only explicitly opened examples use prepared readings. Local presets apply to examples.
 
-Extraction supports selected layouts and fields. Family names alone cannot supply specifications. Select a source page, zoom and pan to inspect drawings or images. Add PDFs to an open upload. Local English OCR can inspect one full page and up to three additional headers. Select a linked reading to check its source. OCR values are provisional. Complex multi-page semiconductor tables can produce false identities and readings. Remove a file to cancel. Use Open document pages if recognition finds no technical information. Check every extracted reading against its source. See [validated documents and expected readings](docs/MANUFACTURERS.md), [workflow screenshots](docs/REVIEW.md), [sample upload report](docs/upload.pdf) and [data flow](docs/ARCHITECTURE.md).
+Extraction supports selected layouts and fields. Family names alone cannot supply specifications. Select a source page, zoom and pan to inspect drawings or images. Add files to an open upload. Local English OCR can inspect one full page and up to three additional headers. Select a linked reading to check its source. OCR values are provisional. Complex multi-page semiconductor tables can produce false identities and readings. Remove a file to cancel. Use Open document pages if recognition finds no technical information. Check every extracted reading against its source. See [validated documents and expected readings](docs/MANUFACTURERS.md), [workflow screenshots](docs/REVIEW.md), [sample upload report](docs/upload.pdf) and [data flow](docs/ARCHITECTURE.md).
 
 Drag to orbit, right-drag to pan and scroll to zoom. Pick parts in the model or tree. Use the layer button to explode the assembly and the view menu for standard orientations. Compare changes in the inspector. Export solid, wireframe, X-ray or current layout views together as a PDF.
 
-All geometry is illustrative. Differences describe the supplied numbers only. See [research](research) and [implementation status](docs/IMPLEMENTATION_STATUS.md) before interpreting them. Documents are processed in browser memory. One local preset per family stores selection, mode and comparison tab. Return home and use the trash button to delete it. Reports may contain the uploaded filename.
+Curated geometry is illustrative. Imported models show the supplied surfaces with display colors. Differences describe the supplied numbers only. See [research](research) and [implementation status](docs/IMPLEMENTATION_STATUS.md) before interpreting them. Documents are processed in browser memory. One local preset per family stores selection, mode and comparison tab. Return home and use the trash button to delete it. Reports may contain the uploaded filename.
 
 Use the arrows above the model to step through documented differences. The star marks the recommended view. Performance links a rating to its assembly and sources. Changes only highlights one field at a time. Noctua also offers equal-scale side-by-side views, a draggable reveal and an overlay for bare frame depth. Review the [qualification notes](docs/QUALIFICATION.md) and [visual comparisons](docs/REVIEW.md).
 

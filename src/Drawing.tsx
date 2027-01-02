@@ -190,8 +190,12 @@ export function SheetView({
         label: [
           shared ? "Shared source / " + shared : record.model,
           sheet.file,
-          "p. " + sheet.page,
-          area === page ? "Full page" : "Selected region",
+          sheet.image ? "Reference image" : "p. " + sheet.page,
+          area === page
+            ? sheet.image
+              ? "Full image"
+              : "Full page"
+            : "Selected region",
           mark
             ? "Amber = source text / " +
               record.model +
@@ -491,7 +495,7 @@ export function SheetView({
           target="_blank"
           rel="noreferrer"
         >
-          p. {sheet.page} ↗
+          {sheet.image ? "Image" : "p. " + sheet.page} ↗
         </a>
       </div>
     </div>

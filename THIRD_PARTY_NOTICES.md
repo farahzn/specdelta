@@ -25,3 +25,9 @@ The delta mark, procedural models and rendered previews originate in this projec
 ## Pass 06.1 compatibility
 
 The application and local PDF.js worker import the Promise.withResolvers polyfill from [core-js](https://github.com/zloirock/core-js) (MIT). Its license is included in the generated third-party-licenses.md. PDF.js uses the compatibility build of the existing Apache-2.0 package. No manufacturer files or derived review captures were added to the distribution.
+
+## Pass 08 · Imported surfaces
+
+STLLoader and OrbitControls are used from the existing Three.js distribution under its MIT license. Its copyright and license remain in the generated third-party notices. OBJ and the static GLB subset use project code and Three.js math. No new runtime package or externally hosted model service is required.
+
+[OCCT Import JS](https://github.com/kovacsv/occt-import-js) 0.0.23 (LGPL-2.1, with Open CASCADE notices in the package) was evaluated separately for local test conversion only. No OCCT code or binaries are included. Arduino and other manufacturer files, derived test meshes and private evidence captures are excluded from the repository. Their respective owners retain applicable rights.
