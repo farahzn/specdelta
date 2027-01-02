@@ -1030,8 +1030,10 @@ export function uploaded(a: RecordSet, b?: RecordSet): Product {
       asset?.name ??
       ([
         a.maker,
-        a.family ||
-          (!a.phase && a.model !== "Unidentified product" ? a.model : ""),
+        b && a.family && b.family && a.family !== b.family
+          ? a.family + " / " + b.family
+          : a.family ||
+            (!a.phase && a.model !== "Unidentified product" ? a.model : ""),
         a.category,
       ]
         .filter(Boolean)

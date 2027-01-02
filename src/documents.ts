@@ -268,7 +268,7 @@ export async function report(
   comparison: boolean,
   evidence: boolean,
   activeField?: string,
-  native: { label: string; image: string }[] = [],
+  native: import("./visual").Capture[] = [],
   details: string[] = [],
 ) {
   const { jsPDF } = await import("jspdf");
@@ -308,11 +308,41 @@ export async function report(
       p.relationship,
   );
   line(context.slice(0, 160));
+  if (native.length === 2) {
+    room(340);
+    line(
+      "Visual comparison / independent scales, no calibrated alignment",
+      11,
+      true,
+    );
+    const top = y;
+    native.forEach((item, i) => {
+      const { width, height } = pdf.getImageProperties(item.image);
+      const scale = Math.min(248 / width, 268 / height);
+      pdf.addImage(
+        item.image,
+        "JPEG",
+        40 + 262 * i + (248 - width * scale) / 2,
+        top,
+        width * scale,
+        height * scale,
+      );
+    });
+    y += 280;
+    line("Left / " + native[0].label, 9, true);
+    line("Right / " + native[1].label, 9, true);
+  }
+  if (native.length)
+    line(
+      "Original PDF content at display scale. Visual labels are estimates. User marks (U) are references only and do not establish physical measurements.",
+      9,
+    );
   for (const item of native) {
     const { width, height } = pdf.getImageProperties(item.image);
     const scale = Math.min(510 / width, 560 / height);
-    room(height * scale + 62);
+    room(height * scale + 112);
     line("Original document · " + item.label, 10, true);
+    room(height * scale + 24);
     pdf.addImage(
       item.image,
       "JPEG",
@@ -322,6 +352,8 @@ export async function report(
       height * scale,
     );
     y += height * scale + 20;
+    for (const note of item.legend)
+      line("User annotation " + note, 10, true, "#215be2");
   }
   for (const detail of details) line(detail, 9);
   const upload = !p.url;

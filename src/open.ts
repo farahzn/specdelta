@@ -278,6 +278,66 @@ function columns(rows: Line[], base: RecordSet) {
     }
     if (records.some((r) => r.fields.length)) {
       for (const r of records) for (const f of r.fields) f.testSetup = r.setup;
+      // Only a single series-wide L/W/H row corroborated by a dimensioned
+      // mechanical page. Never assign a drawing coordinate by numeric coincidence.
+      const dims = rows.filter(
+        (line) =>
+          line.page === h.page && /^(?:OTHERS )?DIMENSIONS? /i.test(line.text),
+      );
+      const line = dims[0],
+        cell = line?.cells.at(-1);
+      const tuple = cell?.text.match(
+        /^(\d+(?:\.\d+)?)\s*[*×x]\s*(\d+(?:\.\d+)?)\s*[*×x]\s*(\d+(?:\.\d+)?)\s*mm\s*\(L[*×x]W[*×x]H\)$/i,
+      );
+      const drawings = rows.filter(
+        (v) =>
+          /mechanical specification|dimensional drawing/i.test(v.text) &&
+          /unit\s*:\s*mm/i.test(v.text) &&
+          !v.cells.some((c) => c.ocr),
+      );
+      if (
+        dims.length === 1 &&
+        cell &&
+        tuple &&
+        !line.cells.some((c) => c.ocr) &&
+        /^(?:OTHERS )?DIMENSIONS?$/i.test(
+          line.cells
+            .slice(0, -1)
+            .map((c) => c.text)
+            .join(" "),
+        ) &&
+        Math.abs(cell.x - anchors[0].x) < 4 &&
+        cell.w > anchors[1].x - cell.x &&
+        drawings.length === 1 &&
+        tuple
+          .slice(1)
+          .every(
+            (n) =>
+              +n > 0 &&
+              rows.some(
+                (v) =>
+                  v.page === drawings[0].page &&
+                  v.cells.some((c) => !c.ocr && c.text === n),
+              ),
+          )
+      ) {
+        for (const record of records)
+          ["Length", "Width", "Height"].forEach((axis, k) => {
+            put(
+              record,
+              line,
+              cell,
+              axis,
+              +tuple[k + 1],
+              "mm",
+              "Geometric",
+              "Geometric",
+              "Catalogue envelope (L × W × H)",
+              axis,
+              line.text + " / p. " + drawings[0].page + " " + drawings[0].text,
+            );
+          });
+      }
       return records;
     }
   }
