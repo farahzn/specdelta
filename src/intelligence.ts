@@ -18,6 +18,7 @@ export type Cell = {
 };
 export type Line = { page: number; cells: Cell[]; text: string };
 export type RecordSet = {
+  bundle?: import("./imports").Bundle;
   file: string;
   url: string;
   asset: string;
@@ -976,7 +977,8 @@ export function compatible(a: RecordSet, b: RecordSet) {
   return !b.asset && matches(a, b);
 }
 export function uploaded(a: RecordSet, b?: RecordSet): Product {
-  if (b && !compatible(a, b)) throw Error("Incompatible selection");
+  if (b && !compatible(a, b) && !(a.bundle && b.bundle))
+    throw Error("Incompatible selection");
   const asset = products.find((p) => p.id === a.asset);
   const first = a.fields.map((f) => ({ ...f })),
     second = b?.fields.map((f) => ({ ...f })) ?? [];
@@ -1005,7 +1007,17 @@ export function uploaded(a: RecordSet, b?: RecordSet): Product {
         f.geometry = "Drawing";
     }
   }
-  const all = pairFields(first, second);
+  const all =
+    b && a.bundle && !compatible(a, b)
+      ? [...pairFields(first, []), ...pairFields([], second)].map((r, i) => ({
+          ...r,
+          id: r.id + i,
+          documented: false,
+          change: "Unpaired evidence",
+          absolute: null,
+          percentage: null,
+        }))
+      : pairFields(first, second);
   // Keep paired readings together even when rating definitions preclude arithmetic.
   const rank = (v: (typeof all)[number]) =>
     v.documented
@@ -1018,11 +1030,13 @@ export function uploaded(a: RecordSet, b?: RecordSet): Product {
   const rows = all.sort((x, y) => rank(x) - rank(y));
   const relationship = !b
     ? "Single document"
-    : a.phase
-      ? "Revision comparison"
-      : a.asset === "taycan"
-        ? "Document comparison"
-        : "Variant comparison";
+    : a.bundle
+      ? "Configuration comparison"
+      : a.phase
+        ? "Revision comparison"
+        : a.asset === "taycan"
+          ? "Document comparison"
+          : "Variant comparison";
 
   return {
     id: asset?.id ?? "document",

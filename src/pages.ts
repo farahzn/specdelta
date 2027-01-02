@@ -32,14 +32,21 @@ export async function inspectPage(
   const caption = [
     [/exploded view|assembly diagram|cross.section(?:al)? view/i, "Assembly"],
     [
-      /dimensional drawing|mechanical specification|outline drawing|dimension drawing|dimensions and weights/i,
+      /dimensional drawing|mechanical view|mechanical specification|outline drawing|dimension drawing|dimensions and weights/i,
       "Drawing",
     ],
     [/circuit diagram|wiring diagram|schematic diagram/i, "Schematic"],
     [/performance curve|characteristic curves|performance graph/i, "Graph"],
     [/product photo|product image/i, "Photograph"],
   ] as const;
-  const hit = caption.find(([re]) => re.test(text));
+  const hit =
+    caption.find(([re]) => re.test(text)) ??
+    (cells.some((c) =>
+      /^\s*(?:\d+\s+)?(?:mounting holes and )?board outline\s*$/i.test(c.text),
+    ) &&
+    (image || shapes > 8)
+      ? caption[1]
+      : undefined);
   const label = hit
     ? hit[1] + " · page"
     : image
@@ -52,12 +59,24 @@ export async function inspectPage(
     url,
     page: page.pageNumber,
     label,
-    score: hit ? 100 : image ? 70 : shapes > 8 ? Math.min(shapes, 60) : 0,
+    score: hit
+      ? {
+          Drawing: 120,
+          Assembly: 110,
+          Schematic: 98,
+          Photograph: 94,
+          Graph: 86,
+        }[hit[1]]
+      : image
+        ? 70
+        : shapes > 8
+          ? Math.min(shapes, 60)
+          : 0,
     ocr: !cells.length && (paths > 500 || image),
   };
 }
 export async function renderSheet(
-  sheet: Pick<Sheet, "url" | "page">,
+  sheet: Pick<Sheet, "url" | "page" | "image">,
   canvas: HTMLCanvasElement,
   signal: AbortSignal,
   edge = 2500,
@@ -66,6 +85,23 @@ export async function renderSheet(
   const trace = new Trace();
   trace.page = sheet.page;
   try {
+    if (sheet.image) {
+      const img = new Image();
+      img.src = sheet.url;
+      await img.decode();
+      signal.throwIfAborted();
+      const ratio = Math.min(
+        1,
+        edge / Math.max(img.naturalWidth, img.naturalHeight),
+      );
+      canvas.width = Math.max(1, img.naturalWidth * ratio);
+      canvas.height = Math.max(1, img.naturalHeight * ratio);
+      const c = canvas.getContext("2d")!;
+      c.fillStyle = "white";
+      c.fillRect(0, 0, canvas.width, canvas.height);
+      c.drawImage(img, 0, 0, canvas.width, canvas.height);
+      return;
+    }
     trace.stage = "file";
     const bytes = await (await fetch(sheet.url, { signal })).arrayBuffer();
     await withPdf(bytes, trace, signal, async (pdf) => {

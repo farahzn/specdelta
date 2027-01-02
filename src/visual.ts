@@ -18,7 +18,13 @@ export type Note = {
 };
 export type Entry = { area?: Box; notes: Note[] };
 export type Book = Map<string, Entry>;
-export type Capture = { label: string; image: string; legend: string[] };
+export type Capture = {
+  imported?: boolean;
+  extent?: number[];
+  label: string;
+  image: string;
+  legend: string[];
+};
 export type View = { scale: number; x: number; y: number };
 export const home: View = { scale: 1, x: 0, y: 0 };
 export function bounds([x, y]: Point, [u, v]: Point): Box {
@@ -38,6 +44,7 @@ export function regions(source: HTMLCanvasElement, drawing = false) {
   ctx.drawImage(source, 0, 0, w, h);
   const data = ctx.getImageData(0, 0, w, h).data;
   const groups: Box[] = [];
+  const spans: number[] = [];
   for (let y = 0; y < h; y++) {
     let first = w,
       last = 0,
@@ -48,6 +55,16 @@ export function regions(source: HTMLCanvasElement, drawing = false) {
         first = Math.min(first, x);
         last = x;
         count++;
+      }
+    }
+    // Long continuous strokes favor dimension leaders and orthographic outlines.
+    let run = 0;
+    for (let x = first; x <= last; x++) {
+      const i = (y * w + x) * 4;
+      run = data[i] + data[i + 1] + data[i + 2] < 710 ? run + 1 : 0;
+      if (run >= w * 0.14) {
+        spans.push(y);
+        break;
       }
     }
     if (count < 4) continue;
@@ -61,6 +78,11 @@ export function regions(source: HTMLCanvasElement, drawing = false) {
     }
   }
   const area = ([l, t, r, b]: Box) => (r - l) * (b - t);
+  const rank = (g: Box) =>
+    area(g) *
+    (1 +
+      Math.min(10, spans.filter((y) => y >= g[1] && y <= g[3]).length) * 0.12) *
+    (g[1] < h * 0.08 ? 0.82 : 1);
   return groups
     .filter(
       (g) =>
@@ -68,7 +90,7 @@ export function regions(source: HTMLCanvasElement, drawing = false) {
         g[2] - g[0] > w * 0.32 &&
         area(g) < w * h * 0.88,
     )
-    .sort((a, b) => area(b) - area(a))
+    .sort((a, b) => rank(b) - rank(a))
     .map(([l, t, r, b]): Box => [
       Math.max(0, l / w - 0.03),
       Math.max(0, t / h - 0.024),

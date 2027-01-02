@@ -1316,3 +1316,206 @@ button:disabled {
 .papers {
   min-height: 330px;
 }
+.status {
+  font-size: 12px;
+  line-height: 1.55;
+  margin: 6px 0;
+  overflow-wrap: anywhere;
+  color: var(--muted);
+}
+.status i {
+  display: inline-block;
+  width: 14px;
+  height: 14px;
+  border: 2px solid #cbdbff;
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  margin-right: 8px;
+  vertical-align: middle;
+  animation: turn 0.75s linear infinite;
+}
+.status progress {
+  display: block;
+  width: 100%;
+  height: 5px;
+  margin-top: 8px;
+  accent-color: var(--accent);
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .status i {
+    animation: none;
+  }
+  .status progress {
+    display: none;
+  }
+}
+.native .inspector .spec {
+  padding: 8px 0;
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.35;
+}
+.native .inspector .spec small {
+  font-size: 11px;
+  margin: 1px 0;
+  line-height: 1.35;
+}
+.native .inspector .spec .citations {
+  margin: 2px 0;
+}
+.native .inspector h3 {
+  margin: 15px 0 9px;
+}
+.nativeCenter {
+  gap: 7px;
+  padding: 10px;
+}
+.paperTools button,
+.nativeTabs button {
+  padding: 5px 8px;
+  font-size: 12px;
+}
+.eFile {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--border);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+.eFile small,
+.eFile .status {
+  grid-column: 1/-1;
+}
+.eFile select {
+  grid-row: 1;
+  grid-column: 2;
+}
+dialog:has(.eFile) {
+  width: min(590px, 96%);
+}
+dialog select,
+.native select {
+  max-width: 100%;
+  padding: 6px;
+  border: 1px solid var(--border);
+  color: var(--ink);
+  background: white;
+  border-radius: 6px;
+  font-size: 12px;
+}
+.pending {
+  position: fixed;
+  top: 66px;
+  right: 10px;
+  background: white;
+  padding: 16px;
+  box-shadow: 0 6px 25px #0e234230;
+  z-index: 6;
+  max-height: 70vh;
+  overflow: auto;
+  max-width: min(400px, 96%);
+  font-size: 13px;
+}
+.geometry {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 320px;
+  flex: 1;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+.geometry b {
+  font-size: 12px;
+}
+.meshHost {
+  position: relative;
+  flex: 1;
+  min-height: 200px;
+  border-radius: 8px;
+  overflow: hidden;
+}
+.meshHost canvas {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+}
+.meshTree .parts {
+  max-height: 29vh;
+  overflow: auto;
+}
+.parts div {
+  display: flex;
+  align-items: center;
+}
+.parts button {
+  font-size: 12px;
+  overflow-wrap: anywhere;
+  text-align: left;
+  padding: 5px;
+}
+.bounds {
+  display: grid;
+  gap: 5px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.bounds label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.nativeCenter > .paperTools label {
+  display: flex;
+  gap: 5px;
+  align-items: center;
+  font-size: 12px;
+}
+@media (max-width: 1150px) {
+  header:has(.project) button span,
+  header:has(.project) .context {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .nativeTabs {
+    flex-wrap: wrap;
+  }
+  .geometry {
+    min-height: 390px;
+  }
+  .papers:has(.geometry) {
+    min-height: 400px;
+  }
+  header:has(.project) {
+    gap: 2px;
+    padding: 4px;
+  }
+  header:has(.project) button {
+    padding: 7px;
+  }
+  .project {
+    max-width: 18vw;
+  }
+}
+.native .inspector .spec > div {
+  margin: 3px 0;
+}
+.bounds label select {
+  min-width: 0;
+  max-width: 70%;
+}
+.nativeCenter > small button {
+  display: inline;
+  padding: 1px 5px;
+}
+.native .inspector .citations summary {
+  font-size: 11px;
+}

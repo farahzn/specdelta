@@ -1,3 +1,4 @@
+import { differences } from "./imports";
 import { inspectPage } from "./pages";
 import type { Sheet } from "./open";
 // © 2027 Farah Zainab
@@ -5,6 +6,8 @@ import { analyze, type Cell, type RecordSet } from "./intelligence";
 import { identify, format, type Product } from "./domain";
 import { Trace, withPdf } from "./pdf";
 export type DocumentResult = {
+  media?: import("./imports").Media;
+  group?: string;
   key: string;
   name: string;
   size: number;
@@ -90,6 +93,9 @@ export async function read(
           }
           if (i <= 24) {
             trace.stage = "operators";
+            progress({
+              message: "Finding visuals · page " + i + " of " + count,
+            });
             try {
               sheets[i - 1] = await inspectPage(
                 page,
@@ -226,6 +232,7 @@ export async function read(
           ...issues,
         ],
       };
+      progress({ message: "Preparing workspace…" });
       for (const r of records) {
         r.sheets = sheets;
         r.ambiguities.push(...issues);
@@ -270,6 +277,7 @@ export async function report(
   activeField?: string,
   native: import("./visual").Capture[] = [],
   details: string[] = [],
+  pinned: import("./visual").Capture[] = [],
 ) {
   const { jsPDF } = await import("jspdf");
   const pdf = new jsPDF({ compress: true, unit: "pt", format: "a4" });
@@ -299,7 +307,13 @@ export async function report(
     }
   }
   line("specdelta.    /    TECHNICAL ANALYSIS", 11, true, "#315ce5");
-  line(p.name, 23, true);
+  line(
+    native.some((x) => x.imported) && p.labels.length === 2
+      ? p.labels.join(" / ")
+      : p.name,
+    18,
+    true,
+  );
   line(
     p.subtitle +
       "   /   " +
@@ -332,16 +346,35 @@ export async function report(
     line("Left / " + native[0].label, 9, true);
     line("Right / " + native[1].label, 9, true);
   }
-  if (native.length)
+  if (native.some((v) => v.imported)) {
     line(
-      "Original PDF content at display scale. Visual labels are estimates. User marks (U) are references only and do not establish physical measurements.",
+      "Imported geometry / independent camera fit. Display colors only. Full-model bounds follow file axes. No alignment or certified inspection.",
+      10,
+    );
+    if (native.length === 2)
+      for (const d of differences(native[0].extent, native[1].extent))
+        line(d.replace("→", "to").replace("Δ", "difference"), 10, true);
+  } else if (native.length)
+    line(
+      "Original document or image at display scale. Visual labels are estimates. User marks (U) are references only and do not establish physical measurements.",
       9,
     );
-  for (const item of native) {
+  if (pinned.length)
+    line(
+      "Pinned source snapshot / marks reflect the time of pinning and are user references only.",
+      9,
+    );
+  for (const item of [...native, ...pinned]) {
     const { width, height } = pdf.getImageProperties(item.image);
     const scale = Math.min(510 / width, 560 / height);
     room(height * scale + 112);
-    line("Original document · " + item.label, 10, true);
+    line(
+      (item.imported ? "Imported model · " : "Original document · ") +
+        (pinned.includes(item) ? "Pinned / " : "") +
+        item.label,
+      10,
+      true,
+    );
     room(height * scale + 24);
     pdf.addImage(
       item.image,
@@ -353,9 +386,14 @@ export async function report(
     );
     y += height * scale + 20;
     for (const note of item.legend)
-      line("User annotation " + note, 10, true, "#215be2");
+      line(
+        (item.imported ? "" : "User annotation ") + note,
+        10,
+        true,
+        "#215be2",
+      );
   }
-  for (const detail of details) line(detail, 9);
+  for (const detail of new Set(details)) line(detail, 9);
   const upload = !p.url;
   const rows = p.rows.filter(
     (r) =>
